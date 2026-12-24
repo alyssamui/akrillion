@@ -1,0 +1,60 @@
+[
+  {
+    "prompt": "Name a video game he has played with the server",
+    "answers": [
+      {
+        "canonical": "Valorant",
+        "aliases": ["val"],
+        "points": 10,
+        "tier": "Plankton"
+      },
+      {
+        "canonical": "League of Legends",
+        "aliases": ["league", "lol"],
+        "points": 30,
+        "tier": "Schooler"
+      },
+      {
+        "canonical": "Lethal Company",
+        "aliases": ["lethal"],
+        "points": 60,
+        "tier": "Rare"
+      },
+      {
+        "canonical": "Tabletop Simulator",
+        "aliases": ["tts", "tabletop"],
+        "points": 100,
+        "tier": "One in a Krillion"
+      }
+    ]
+  },
+  {
+    "prompt": "Name an excuse he has used for being late",
+    "answers": [
+      {
+        "canonical": "Traffic",
+        "aliases": ["stuck in traffic", "driving"],
+        "points": 10,
+        "tier": "Plankton"
+      },
+      {
+        "canonical": "Overslept",
+        "aliases": ["sleeping", "asleep", "nap"],
+        "points": 30,
+        "tier": "Schooler"
+      },
+      {
+        "canonical": "Eating dinner",
+        "aliases": ["eating", "food", "cooking"],
+        "points": 60,
+        "tier": "Rare"
+      },
+      {
+        "canonical": "Updating drivers",
+        "aliases": ["windows update", "pc update"],
+        "points": 100,
+        "tier": "One in a Krillion"
+      }
+    ]
+  }
+]

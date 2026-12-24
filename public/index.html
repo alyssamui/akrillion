@@ -1,0 +1,1135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KRILLION — Custom Dive</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=VT323&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #e8fbff;
+        --dim: #8ecae6;
+        --panel: rgba(3, 16, 32, 0.9);
+        --line: #4cc9f0;
+        --shadow: #01060d;
+        --krill: #ff6b6b;
+        --gold: #ffd166;
+        --mint: #06d6a0;
+        --violet: #c77dff;
+      }
+      body.contrast {
+        --ink: #fff;
+        --dim: #fff;
+        --panel: #000;
+        --line: #fff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "VT323", monospace;
+        font-size: 1.3rem;
+        line-height: 1.3;
+        color: var(--ink);
+        background: var(--shadow);
+        overflow-x: hidden;
+      }
+
+      #ocean {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+        z-index: -1;
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 10px 12px 0;
+      }
+
+      .wrapper {
+        max-width: 1050px;
+        margin: 0 auto;
+        padding: 16px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+      .wrapper.host-mode {
+        max-width: 1280px;
+      }
+
+      .box {
+        background: var(--panel);
+        border: 4px solid var(--line);
+        box-shadow:
+          0 0 0 4px var(--shadow),
+          8px 8px 0 4px rgba(0, 0, 0, 0.45);
+        padding: 22px;
+        text-align: center;
+        overflow-wrap: anywhere;
+      }
+
+      h1,
+      h2 {
+        font-weight: 400;
+        text-transform: uppercase;
+        text-shadow: 3px 3px 0 var(--shadow);
+        margin: 10px 0;
+        line-height: 1.1;
+      }
+      h1 {
+        font-size: 3rem;
+        color: var(--krill);
+      }
+      h2 {
+        font-size: 2rem;
+      }
+
+      .zone-banner {
+        display: inline-block;
+        border: 2px solid var(--line);
+        color: var(--line);
+        padding: 2px 12px;
+      }
+
+      input {
+        width: 100%;
+        max-width: 420px;
+        padding: 10px;
+        font:
+          1.5rem "VT323",
+          monospace;
+        text-align: center;
+        background: #031525;
+        color: #fff;
+        border: 3px solid var(--line);
+        margin: 10px 0;
+      }
+      input:focus {
+        outline: none;
+        border-color: var(--gold);
+      }
+
+      button {
+        font:
+          1.35rem "VT323",
+          monospace;
+        text-transform: uppercase;
+        padding: 8px 18px;
+        background: var(--krill);
+        color: #14020a;
+        border: 3px solid #fff;
+        box-shadow: 0 4px 0 #7d1f22;
+        cursor: pointer;
+        margin: 6px 4px;
+      }
+      button:active {
+        transform: translateY(4px);
+        box-shadow: none;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 3px;
+      }
+
+      button.small {
+        font-size: 1rem;
+        padding: 3px 10px;
+        margin: 4px 4px 0 0;
+        background: #12395f;
+        color: #fff;
+        border-width: 2px;
+        box-shadow: none;
+      }
+      .toolbar button.small {
+        margin: 0;
+      }
+      button.small[aria-pressed="true"] {
+        background: var(--mint);
+        color: #02140f;
+      }
+
+      .retry {
+        color: var(--krill);
+        min-height: 1.3em;
+        margin: 4px 0;
+      }
+      .retry.suggest {
+        color: #8fd8ff;
+      }
+
+      .timer-num {
+        font-size: 3rem;
+        color: var(--gold);
+      }
+      .timer-bar {
+        height: 18px;
+        max-width: 460px;
+        margin: 0 auto 10px;
+        background: var(--shadow);
+        border: 3px solid #fff;
+      }
+      .timer-fill {
+        height: 100%;
+        background: var(--mint);
+        transition: width 1s steps(8);
+      }
+      .timer-fill.urgent {
+        background: var(--krill);
+      }
+
+      .board {
+        text-align: left;
+      }
+      .board h2 {
+        color: var(--line);
+        font-size: 1.6rem;
+      }
+
+      .chart {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 6px;
+      }
+      .water,
+      .axis {
+        position: relative;
+        height: 420px;
+        margin-bottom: 8px;
+      }
+      .axis {
+        width: 80px;
+        flex: none;
+        color: var(--dim);
+        font-size: 1rem;
+        white-space: nowrap;
+      }
+      .axis span {
+        position: absolute;
+        right: 0;
+        transform: translateY(-50%);
+      }
+      .axis .zone-name {
+        color: var(--line);
+        text-transform: uppercase;
+      }
+      .diver {
+        flex: 1 0 118px;
+        min-width: 0;
+        text-align: center;
+      }
+      .diver .tier {
+        font-size: 1.05rem;
+        padding: 2px 5px;
+        gap: 4px;
+        overflow-wrap: normal;
+      }
+      .water {
+        margin-top: 0;
+        border: 2px solid var(--line);
+        overflow: hidden;
+        background: linear-gradient(
+          180deg,
+          #1f7ab5 0%,
+          #0f4c75 20%,
+          #07223b 55%,
+          #01060d 100%
+        );
+      }
+      body.contrast .water {
+        background: #000;
+      }
+      .zone-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 2px dashed rgba(255, 255, 255, 0.25);
+      }
+      .trail {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        border-left: 3px dotted var(--line);
+      }
+      .marker {
+        position: absolute;
+        left: 50%;
+        width: 48px;
+        height: 44px;
+        margin-left: -24px;
+        color: var(--krill);
+      }
+      .marker svg {
+        width: 100%;
+        height: 100%;
+        shape-rendering: crispEdges;
+      }
+      .diver.leader .water {
+        border-color: var(--gold);
+        box-shadow: inset 0 0 18px rgba(255, 209, 102, 0.45);
+      }
+      .diver.leader .marker {
+        color: var(--gold);
+      }
+      .diver.me .name {
+        text-decoration: underline;
+        color: var(--mint);
+      }
+      .diver.plunge .marker {
+        animation: plunge 0.7s steps(7);
+      }
+      @keyframes plunge {
+        0% {
+          transform: translateY(-22px);
+        }
+        60% {
+          transform: translateY(6px);
+        }
+        100% {
+          transform: translateY(0);
+        }
+      }
+      .meters {
+        color: var(--gold);
+        font-size: 1.6rem;
+      }
+      .zone {
+        color: var(--dim);
+        font-size: 1rem;
+      }
+
+      .tier {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 2px 8px;
+        border: 2px solid currentColor;
+        text-transform: uppercase;
+      }
+      .tier svg {
+        width: 24px;
+        height: 18px;
+        shape-rendering: crispEdges;
+      }
+      .krillion {
+        color: var(--krill);
+      }
+      .deep {
+        color: var(--violet);
+      }
+      .rare {
+        color: var(--line);
+      }
+      .common {
+        color: var(--gold);
+      }
+      .schooler {
+        color: var(--mint);
+      }
+      .miss {
+        color: #a9b3c7;
+      }
+      .gain {
+        color: var(--mint);
+      }
+
+      /* Finger-sized tap targets on touch screens */
+      @media (pointer: coarse) {
+        button,
+        button.small {
+          min-width: 44px;
+          min-height: 44px;
+        }
+      }
+
+      /* ---------- Round result cards ---------- */
+      .reveals {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px;
+        margin-top: 14px;
+      }
+      .result {
+        flex: 0 1 240px;
+        min-width: 0;
+        border: 2px solid var(--line);
+        padding: 8px;
+      }
+      .shaft {
+        position: relative;
+        height: 170px;
+        margin: 6px 0;
+        overflow: hidden;
+        background: linear-gradient(180deg, #1f7ab5, #07223b 60%, #01060d);
+      }
+      body.contrast .shaft {
+        background: #000;
+      }
+      /* Marker lines rush upward while the shrimp sinks */
+      .rush {
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          180deg,
+          transparent 0 26px,
+          rgba(255, 255, 255, 0.2) 26px 28px
+        );
+      }
+      .diving .rush {
+        animation: rush 0.35s linear infinite;
+      }
+      @keyframes rush {
+        to {
+          background-position: 0 -28px;
+        }
+      }
+      .sinker {
+        position: absolute;
+        left: 50%;
+        top: 8px;
+        width: 64px;
+        height: 58px;
+        margin-left: -32px;
+        color: var(--krill);
+      }
+      .sinker svg {
+        width: 100%;
+        height: 100%;
+        shape-rendering: crispEdges;
+      }
+      .dive-count {
+        font-size: 2.4rem;
+        color: var(--gold);
+      }
+      .verdict {
+        visibility: hidden;
+      }
+      .landed .verdict {
+        visibility: visible;
+        animation: stamp 0.35s steps(5);
+      }
+      @keyframes stamp {
+        from {
+          transform: scale(1.8);
+          opacity: 0;
+        }
+      }
+      .points {
+        font-size: 2rem;
+        color: var(--mint);
+      }
+
+      .mascot {
+        width: 96px;
+        margin: 10px auto 0;
+      }
+      .mascot svg {
+        display: block;
+        width: 100%;
+      }
+
+      body.calm *,
+      body.calm *::before {
+        animation: none !important;
+        transition: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="ocean" aria-hidden="true"></canvas>
+
+    <div class="toolbar">
+      <button class="small" data-toggle="sound" aria-pressed="false">
+        Sound
+      </button>
+      <button class="small" data-toggle="contrast" aria-pressed="false">
+        High contrast
+      </button>
+      <button class="small" data-toggle="calm" aria-pressed="false">
+        Low power
+      </button>
+    </div>
+
+    <main class="wrapper" id="wrapper">
+      <section class="box" id="mainPanel">Loading ocean sensors...</section>
+      <section class="box board" id="depthPanel" hidden></section>
+    </main>
+
+    <script>
+      let sessionKey = null;
+      try {
+        sessionKey = localStorage.getItem("dive-key");
+      } catch (e) {}
+      // Sent on every connection, including automatic reconnects.
+      const socket = io({ auth: (send) => send({ key: sessionKey }) });
+      let myId = null;
+      const isHost = new URLSearchParams(location.search).get("host") === "1";
+      const main = document.getElementById("mainPanel");
+      const board = document.getElementById("depthPanel");
+      if (isHost) document.getElementById("wrapper").classList.add("host-mode");
+
+      let joined = false;
+      let submitted = false;
+      let checking = false; // waiting for the server to judge an answer
+      let state = null;
+      let viewKey = "";
+      const shownMeters = {};
+
+      const esc = (value) =>
+        String(value ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+
+      /* ---------- Settings ---------- */
+      const settings = {
+        sound: true,
+        contrast: false,
+        calm: matchMedia("(prefers-reduced-motion: reduce)").matches,
+      };
+      try {
+        Object.assign(
+          settings,
+          JSON.parse(localStorage.getItem("dive-settings")),
+        );
+      } catch (e) {}
+
+      function applySettings() {
+        document.body.classList.toggle("contrast", settings.contrast);
+        document.body.classList.toggle("calm", settings.calm);
+        document
+          .querySelectorAll("[data-toggle]")
+          .forEach((b) =>
+            b.setAttribute("aria-pressed", settings[b.dataset.toggle]),
+          );
+      }
+
+      /* ---------- Sound (generated, no audio files) ---------- */
+      let audio = null;
+      function unlockAudio() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audio = audio || new Ctx();
+        if (audio.state === "suspended") audio.resume();
+      }
+      addEventListener("pointerdown", unlockAudio);
+      addEventListener("keydown", unlockAudio);
+
+      function tone(freq, delay = 0, length = 0.12, type = "square") {
+        if (!settings.sound || !audio) return;
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        const at = audio.currentTime + delay;
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.07, at);
+        gain.gain.exponentialRampToValueAtTime(0.001, at + length);
+        osc.connect(gain).connect(audio.destination);
+        osc.start(at);
+        osc.stop(at + length);
+      }
+      const sonar = () => {
+        tone(880, 0, 0.5, "sine");
+        tone(880, 0.22, 0.4, "sine");
+      };
+      const buzz = () => {
+        tone(160, 0, 0.18, "sawtooth");
+        tone(110, 0.16, 0.3, "sawtooth");
+      };
+      const chime = () =>
+        [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.2));
+
+      /* ---------- Ocean canvas: sinks as the dive gets deeper ---------- */
+      const canvas = document.getElementById("ocean");
+      const ctx = canvas.getContext("2d");
+      const specks = Array.from({ length: 70 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        speed: 0.3 + Math.random(),
+      }));
+      let depth = 0; // metres currently drawn
+      let targetDepth = 0; // leader's depth
+
+      function resize() {
+        canvas.width = Math.ceil(innerWidth / 4);
+        canvas.height = Math.ceil(innerHeight / 4);
+        drawOcean();
+      }
+
+      function mix(a, b, t) {
+        return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",")})`;
+      }
+
+      function drawOcean(time = 0) {
+        const { width: w, height: h } = canvas;
+        const d = Math.min(depth / 7000, 1);
+        for (let band = 0; band < 16; band++) {
+          const t = Math.min(d * 0.75 + (band / 16) * 0.45, 1);
+          ctx.fillStyle = mix([34, 126, 184], [1, 6, 14], t);
+          ctx.fillRect(0, Math.floor((band * h) / 16), w, Math.ceil(h / 16));
+        }
+        specks.forEach((s, i) => {
+          const y =
+            (((s.y - (time / 40000) * s.speed - depth / 3000) % 1) + 1) % 1;
+          const glow = d > 0.4 && i % 6 === 0;
+          ctx.fillStyle = glow ? "#06d6a0" : "rgba(255,255,255,0.35)";
+          ctx.fillRect(
+            Math.floor(s.x * w),
+            Math.floor(y * h),
+            glow ? 2 : 1,
+            glow ? 2 : 1,
+          );
+        });
+      }
+
+      let lastFrame = 0;
+      function loop(time) {
+        requestAnimationFrame(loop);
+        if (time - lastFrame < 50) return; // about 20 fps
+        lastFrame = time;
+        if (settings.calm) {
+          if (depth !== targetDepth) {
+            depth = targetDepth;
+            drawOcean();
+          }
+          return;
+        }
+        depth += (targetDepth - depth) * 0.08;
+        drawOcean(time);
+      }
+
+      /* ---------- Depth helpers ---------- */
+      // 1 point = 10 m
+      const ZONES = [
+        { from: 0, name: "Sunlight" },
+        { from: 200, name: "Twilight" },
+        { from: 1000, name: "Midnight" },
+        { from: 4000, name: "Abyssal" },
+        { from: 6000, name: "Hadal" },
+      ];
+      const TIERS = [
+        { name: "Plankton", points: 10 },
+        { name: "Schooler", points: 30 },
+        { name: "Rare", points: 60 },
+        { name: "Deep Cut", points: 85 },
+        { name: "One in a Krillion", points: 100 },
+      ];
+
+      const zoneName = (m) => `${ZONES.findLast((z) => m >= z.from).name} zone`;
+
+      function tierClass(tier = "") {
+        const t = String(tier).toLowerCase();
+        if (t.includes("krillion")) return "krillion";
+        if (t.includes("deep")) return "deep";
+        if (t.includes("rare") || t.includes("bonus")) return "rare";
+        if (t.includes("schooler")) return "schooler";
+        if (t.includes("plankton")) return "common";
+        return "miss";
+      }
+
+      const SPRITES = {
+        miss: [
+          "........",
+          "..xxxx..",
+          ".x....x.",
+          ".x....x.",
+          "..xxxx..",
+          "........",
+        ],
+        common: [
+          "........",
+          "...xx...",
+          "..xxxx..",
+          "..xxxx..",
+          "...xx...",
+          "........",
+        ],
+        schooler: [
+          ".....xx.",
+          "....xxxx",
+          ".xx.....",
+          "xxxx.xx.",
+          "....xxxx",
+          "........",
+        ],
+        rare: [
+          "........",
+          "x..xxx..",
+          "xxxxx.x.",
+          "xxxxxxx.",
+          "x..xxx..",
+          "........",
+        ],
+        deep: [
+          "..xxxx..",
+          ".xx..xx.",
+          ".xxxxxx.",
+          "..x..x..",
+          ".x..x...",
+          "..x..x..",
+        ],
+        krillion: [
+          ".....x.x",
+          "..xxxxx.",
+          ".xxxx.x.",
+          "xx.xxx..",
+          "x.x.x...",
+          "xx......",
+        ],
+      };
+
+      const SHRIMP = `<svg class="shrimp" viewBox="0 0 40 36" shape-rendering="crispEdges" aria-hidden="true"><rect x="17" y="1" width="9" height="1" fill="#c4184f"/><rect x="15" y="2" width="2" height="1" fill="#c4184f"/><rect x="26" y="2" width="3" height="1" fill="#c4184f"/><rect x="14" y="3" width="1" height="1" fill="#c4184f"/><rect x="29" y="3" width="2" height="1" fill="#c4184f"/><rect x="13" y="4" width="1" height="1" fill="#c4184f"/><rect x="31" y="4" width="1" height="1" fill="#c4184f"/><rect x="13" y="5" width="1" height="1" fill="#c4184f"/><rect x="21" y="5" width="5" height="1" fill="#c4184f"/><rect x="32" y="5" width="2" height="1" fill="#c4184f"/><rect x="12" y="6" width="1" height="1" fill="#c4184f"/><rect x="19" y="6" width="2" height="1" fill="#c4184f"/><rect x="26" y="6" width="3" height="1" fill="#c4184f"/><rect x="34" y="6" width="1" height="1" fill="#c4184f"/><rect x="12" y="7" width="1" height="1" fill="#c4184f"/><rect x="19" y="7" width="1" height="1" fill="#c4184f"/><rect x="29" y="7" width="1" height="1" fill="#c4184f"/><rect x="35" y="7" width="1" height="1" fill="#c4184f"/><rect x="13" y="8" width="1" height="1" fill="#c4184f"/><rect x="18" y="8" width="1" height="1" fill="#c4184f"/><rect x="30" y="8" width="2" height="1" fill="#c4184f"/><rect x="13" y="9" width="1" height="1" fill="#c4184f"/><rect x="18" y="9" width="1" height="1" fill="#c4184f"/><rect x="32" y="9" width="1" height="1" fill="#c4184f"/><rect x="14" y="10" width="1" height="1" fill="#c4184f"/><rect x="19" y="10" width="1" height="1" fill="#c4184f"/><rect x="21" y="10" width="5" height="1" fill="#7a0f35"/><rect x="33" y="10" width="1" height="1" fill="#c4184f"/><rect x="15" y="11" width="1" height="1" fill="#c4184f"/><rect x="18" y="11" width="3" height="1" fill="#7a0f35"/><rect x="21" y="11" width="5" height="1" fill="#ff7d9c"/><rect x="26" y="11" width="2" height="1" fill="#7a0f35"/><rect x="34" y="11" width="1" height="1" fill="#c4184f"/><rect x="15" y="12" width="3" height="1" fill="#7a0f35"/><rect x="18" y="12" width="2" height="1" fill="#f0386b"/><rect x="20" y="12" width="2" height="1" fill="#7a0f35"/><rect x="22" y="12" width="4" height="1" fill="#f0386b"/><rect x="26" y="12" width="1" height="1" fill="#ff7d9c"/><rect x="27" y="12" width="1" height="1" fill="#f0386b"/><rect x="28" y="12" width="4" height="1" fill="#7a0f35"/><rect x="35" y="12" width="1" height="1" fill="#c4184f"/><rect x="12" y="13" width="3" height="1" fill="#7a0f35"/><rect x="15" y="13" width="3" height="1" fill="#f0386b"/><rect x="18" y="13" width="2" height="1" fill="#ff7d9c"/><rect x="20" y="13" width="2" height="1" fill="#f0386b"/><rect x="22" y="13" width="2" height="1" fill="#7a0f35"/><rect x="24" y="13" width="5" height="1" fill="#f0386b"/><rect x="29" y="13" width="1" height="1" fill="#7a0f35"/><rect x="30" y="13" width="1" height="1" fill="#ff7d9c"/><rect x="31" y="13" width="1" height="1" fill="#f0386b"/><rect x="32" y="13" width="1" height="1" fill="#7a0f35"/><rect x="35" y="13" width="1" height="1" fill="#c4184f"/><rect x="10" y="14" width="2" height="1" fill="#7a0f35"/><rect x="12" y="14" width="3" height="1" fill="#f0386b"/><rect x="15" y="14" width="3" height="1" fill="#ff7d9c"/><rect x="18" y="14" width="6" height="1" fill="#f0386b"/><rect x="24" y="14" width="1" height="1" fill="#7a0f35"/><rect x="25" y="14" width="5" height="1" fill="#f0386b"/><rect x="30" y="14" width="1" height="1" fill="#7a0f35"/><rect x="31" y="14" width="1" height="1" fill="#ff7d9c"/><rect x="32" y="14" width="1" height="1" fill="#f0386b"/><rect x="33" y="14" width="1" height="1" fill="#7a0f35"/><rect x="36" y="14" width="1" height="1" fill="#c4184f"/><rect x="8" y="15" width="2" height="1" fill="#7a0f35"/><rect x="10" y="15" width="3" height="1" fill="#f0386b"/><rect x="13" y="15" width="2" height="1" fill="#ff7d9c"/><rect x="15" y="15" width="9" height="1" fill="#f0386b"/><rect x="24" y="15" width="1" height="1" fill="#7a0f35"/><rect x="25" y="15" width="5" height="1" fill="#f0386b"/><rect x="30" y="15" width="1" height="1" fill="#7a0f35"/><rect x="31" y="15" width="3" height="1" fill="#f0386b"/><rect x="34" y="15" width="1" height="1" fill="#7a0f35"/><rect x="6" y="16" width="2" height="1" fill="#7a0f35"/><rect x="8" y="16" width="5" height="1" fill="#f0386b"/><rect x="13" y="16" width="1" height="1" fill="#ffffff"/><rect x="14" y="16" width="1" height="1" fill="#1a0710"/><rect x="15" y="16" width="8" height="1" fill="#f0386b"/><rect x="23" y="16" width="1" height="1" fill="#7a0f35"/><rect x="24" y="16" width="6" height="1" fill="#f0386b"/><rect x="30" y="16" width="1" height="1" fill="#7a0f35"/><rect x="31" y="16" width="4" height="1" fill="#f0386b"/><rect x="35" y="16" width="1" height="1" fill="#7a0f35"/><rect x="5" y="17" width="2" height="1" fill="#7a0f35"/><rect x="7" y="17" width="6" height="1" fill="#f0386b"/><rect x="13" y="17" width="2" height="1" fill="#1a0710"/><rect x="15" y="17" width="8" height="1" fill="#f0386b"/><rect x="23" y="17" width="1" height="1" fill="#7a0f35"/><rect x="24" y="17" width="6" height="1" fill="#f0386b"/><rect x="30" y="17" width="1" height="1" fill="#7a0f35"/><rect x="31" y="17" width="4" height="1" fill="#f0386b"/><rect x="35" y="17" width="1" height="1" fill="#7a0f35"/><rect x="7" y="18" width="2" height="1" fill="#7a0f35"/><rect x="9" y="18" width="13" height="1" fill="#f0386b"/><rect x="22" y="18" width="1" height="1" fill="#7a0f35"/><rect x="23" y="18" width="6" height="1" fill="#f0386b"/><rect x="29" y="18" width="1" height="1" fill="#7a0f35"/><rect x="30" y="18" width="5" height="1" fill="#f0386b"/><rect x="35" y="18" width="1" height="1" fill="#7a0f35"/><rect x="9" y="19" width="2" height="1" fill="#7a0f35"/><rect x="11" y="19" width="11" height="1" fill="#f0386b"/><rect x="22" y="19" width="1" height="1" fill="#7a0f35"/><rect x="23" y="19" width="5" height="1" fill="#f0386b"/><rect x="28" y="19" width="1" height="1" fill="#7a0f35"/><rect x="29" y="19" width="6" height="1" fill="#f0386b"/><rect x="35" y="19" width="2" height="1" fill="#7a0f35"/><rect x="11" y="20" width="2" height="1" fill="#7a0f35"/><rect x="13" y="20" width="8" height="1" fill="#f0386b"/><rect x="21" y="20" width="1" height="1" fill="#7a0f35"/><rect x="22" y="20" width="4" height="1" fill="#f0386b"/><rect x="26" y="20" width="2" height="1" fill="#7a0f35"/><rect x="28" y="20" width="6" height="1" fill="#f0386b"/><rect x="34" y="20" width="1" height="1" fill="#7a0f35"/><rect x="35" y="20" width="1" height="1" fill="#f0386b"/><rect x="36" y="20" width="1" height="1" fill="#7a0f35"/><rect x="13" y="21" width="13" height="1" fill="#7a0f35"/><rect x="26" y="21" width="7" height="1" fill="#f0386b"/><rect x="33" y="21" width="1" height="1" fill="#7a0f35"/><rect x="34" y="21" width="3" height="1" fill="#f0386b"/><rect x="37" y="21" width="1" height="1" fill="#7a0f35"/><rect x="15" y="22" width="1" height="1" fill="#c4184f"/><rect x="19" y="22" width="1" height="1" fill="#c4184f"/><rect x="25" y="22" width="1" height="1" fill="#7a0f35"/><rect x="26" y="22" width="6" height="1" fill="#f0386b"/><rect x="32" y="22" width="1" height="1" fill="#7a0f35"/><rect x="33" y="22" width="4" height="1" fill="#f0386b"/><rect x="37" y="22" width="1" height="1" fill="#7a0f35"/><rect x="14" y="23" width="1" height="1" fill="#c4184f"/><rect x="18" y="23" width="1" height="1" fill="#c4184f"/><rect x="22" y="23" width="1" height="1" fill="#c4184f"/><rect x="25" y="23" width="7" height="1" fill="#7a0f35"/><rect x="32" y="23" width="5" height="1" fill="#f0386b"/><rect x="37" y="23" width="1" height="1" fill="#7a0f35"/><rect x="14" y="24" width="1" height="1" fill="#c4184f"/><rect x="18" y="24" width="1" height="1" fill="#c4184f"/><rect x="21" y="24" width="1" height="1" fill="#c4184f"/><rect x="23" y="24" width="3" height="1" fill="#7a0f35"/><rect x="26" y="24" width="11" height="1" fill="#f0386b"/><rect x="37" y="24" width="1" height="1" fill="#7a0f35"/><rect x="13" y="25" width="1" height="1" fill="#c4184f"/><rect x="17" y="25" width="1" height="1" fill="#c4184f"/><rect x="21" y="25" width="1" height="1" fill="#c4184f"/><rect x="22" y="25" width="1" height="1" fill="#7a0f35"/><rect x="23" y="25" width="1" height="1" fill="#f0386b"/><rect x="24" y="25" width="2" height="1" fill="#ff7d9c"/><rect x="26" y="25" width="1" height="1" fill="#7a0f35"/><rect x="27" y="25" width="9" height="1" fill="#f0386b"/><rect x="36" y="25" width="1" height="1" fill="#7a0f35"/><rect x="4" y="26" width="2" height="1" fill="#7a0f35"/><rect x="14" y="26" width="1" height="1" fill="#c4184f"/><rect x="18" y="26" width="1" height="1" fill="#c4184f"/><rect x="19" y="26" width="1" height="1" fill="#7a0f35"/><rect x="20" y="26" width="1" height="1" fill="#c4184f"/><rect x="21" y="26" width="2" height="1" fill="#7a0f35"/><rect x="23" y="26" width="1" height="1" fill="#ff7d9c"/><rect x="24" y="26" width="2" height="1" fill="#f0386b"/><rect x="26" y="26" width="1" height="1" fill="#7a0f35"/><rect x="27" y="26" width="9" height="1" fill="#f0386b"/><rect x="36" y="26" width="1" height="1" fill="#7a0f35"/><rect x="5" y="27" width="4" height="1" fill="#7a0f35"/><rect x="13" y="27" width="3" height="1" fill="#7a0f35"/><rect x="17" y="27" width="1" height="1" fill="#7a0f35"/><rect x="18" y="27" width="1" height="1" fill="#f0386b"/><rect x="19" y="27" width="2" height="1" fill="#ff7d9c"/><rect x="21" y="27" width="1" height="1" fill="#c4184f"/><rect x="22" y="27" width="5" height="1" fill="#f0386b"/><rect x="27" y="27" width="2" height="1" fill="#7a0f35"/><rect x="29" y="27" width="5" height="1" fill="#f0386b"/><rect x="34" y="27" width="2" height="1" fill="#7a0f35"/><rect x="5" y="28" width="1" height="1" fill="#7a0f35"/><rect x="6" y="28" width="3" height="1" fill="#c4184f"/><rect x="9" y="28" width="4" height="1" fill="#7a0f35"/><rect x="13" y="28" width="3" height="1" fill="#ff7d9c"/><rect x="16" y="28" width="1" height="1" fill="#7a0f35"/><rect x="17" y="28" width="1" height="1" fill="#f0386b"/><rect x="18" y="28" width="1" height="1" fill="#ff7d9c"/><rect x="19" y="28" width="2" height="1" fill="#f0386b"/><rect x="21" y="28" width="1" height="1" fill="#7a0f35"/><rect x="22" y="28" width="7" height="1" fill="#f0386b"/><rect x="29" y="28" width="5" height="1" fill="#7a0f35"/><rect x="6" y="29" width="1" height="1" fill="#7a0f35"/><rect x="7" y="29" width="3" height="1" fill="#c4184f"/><rect x="10" y="29" width="1" height="1" fill="#7a0f35"/><rect x="11" y="29" width="1" height="1" fill="#f0386b"/><rect x="12" y="29" width="1" height="1" fill="#ff7d9c"/><rect x="13" y="29" width="2" height="1" fill="#f0386b"/><rect x="15" y="29" width="1" height="1" fill="#7a0f35"/><rect x="16" y="29" width="5" height="1" fill="#f0386b"/><rect x="21" y="29" width="1" height="1" fill="#7a0f35"/><rect x="22" y="29" width="11" height="1" fill="#f0386b"/><rect x="33" y="29" width="1" height="1" fill="#7a0f35"/><rect x="6" y="30" width="1" height="1" fill="#7a0f35"/><rect x="7" y="30" width="3" height="1" fill="#c4184f"/><rect x="10" y="30" width="1" height="1" fill="#7a0f35"/><rect x="11" y="30" width="4" height="1" fill="#f0386b"/><rect x="15" y="30" width="1" height="1" fill="#7a0f35"/><rect x="16" y="30" width="6" height="1" fill="#f0386b"/><rect x="22" y="30" width="1" height="1" fill="#7a0f35"/><rect x="23" y="30" width="9" height="1" fill="#f0386b"/><rect x="32" y="30" width="1" height="1" fill="#7a0f35"/><rect x="5" y="31" width="1" height="1" fill="#7a0f35"/><rect x="6" y="31" width="4" height="1" fill="#c4184f"/><rect x="10" y="31" width="1" height="1" fill="#7a0f35"/><rect x="11" y="31" width="4" height="1" fill="#f0386b"/><rect x="15" y="31" width="1" height="1" fill="#7a0f35"/><rect x="16" y="31" width="6" height="1" fill="#f0386b"/><rect x="22" y="31" width="1" height="1" fill="#7a0f35"/><rect x="23" y="31" width="9" height="1" fill="#f0386b"/><rect x="32" y="31" width="1" height="1" fill="#7a0f35"/><rect x="4" y="32" width="1" height="1" fill="#7a0f35"/><rect x="5" y="32" width="5" height="1" fill="#c4184f"/><rect x="10" y="32" width="1" height="1" fill="#7a0f35"/><rect x="11" y="32" width="4" height="1" fill="#f0386b"/><rect x="15" y="32" width="1" height="1" fill="#7a0f35"/><rect x="16" y="32" width="7" height="1" fill="#f0386b"/><rect x="23" y="32" width="2" height="1" fill="#7a0f35"/><rect x="25" y="32" width="5" height="1" fill="#f0386b"/><rect x="30" y="32" width="2" height="1" fill="#7a0f35"/><rect x="4" y="33" width="1" height="1" fill="#7a0f35"/><rect x="5" y="33" width="1" height="1" fill="#c4184f"/><rect x="6" y="33" width="7" height="1" fill="#7a0f35"/><rect x="13" y="33" width="3" height="1" fill="#f0386b"/><rect x="16" y="33" width="1" height="1" fill="#7a0f35"/><rect x="17" y="33" width="7" height="1" fill="#f0386b"/><rect x="24" y="33" width="6" height="1" fill="#7a0f35"/><rect x="3" y="34" width="3" height="1" fill="#7a0f35"/><rect x="13" y="34" width="3" height="1" fill="#7a0f35"/><rect x="17" y="34" width="1" height="1" fill="#7a0f35"/><rect x="18" y="34" width="5" height="1" fill="#f0386b"/><rect x="23" y="34" width="1" height="1" fill="#7a0f35"/><rect x="18" y="35" width="5" height="1" fill="#7a0f35"/></svg>`;
+
+      function sprite(kind) {
+        const dots = SPRITES[kind].flatMap((row, y) =>
+          [...row].map((c, x) =>
+            c === "x" ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : "",
+          ),
+        );
+        return `<svg viewBox="0 0 8 6" fill="currentColor" aria-hidden="true">${dots.join("")}</svg>`;
+      }
+
+      function animateMeters(players) {
+        players.forEach((p) => {
+          const target = p.score * 10;
+          const start = shownMeters[p.id];
+          if (start === undefined || settings.calm) {
+            shownMeters[p.id] = target;
+            paintMeters(p.id);
+            return;
+          }
+          if (start === target) return;
+          const began = performance.now();
+          (function step(now) {
+            const t = Math.max(0, Math.min((now - began) / 900, 1));
+            shownMeters[p.id] = Math.round(
+              start + (target - start) * (1 - Math.pow(1 - t, 3)),
+            );
+            paintMeters(p.id);
+            if (t < 1) requestAnimationFrame(step);
+          })(began);
+        });
+      }
+
+      // 7,000 m is the Classic maximum; go deeper only if someone passes it.
+      function chartMax() {
+        return Math.max(
+          7000,
+          ...(state?.players || []).map((p) => p.score * 10),
+        );
+      }
+
+      // Each zone gets an equal slice of the chart, so the shallow ones stay readable.
+      function depthFraction(m) {
+        const i = ZONES.findLastIndex((z) => m >= z.from);
+        const end = ZONES[i + 1]?.from ?? chartMax();
+        return (
+          (i + Math.min((m - ZONES[i].from) / (end - ZONES[i].from), 1)) /
+          ZONES.length
+        );
+      }
+
+      // Marker centre stays inside the column: 16px in from the top and bottom.
+      const depthTop = (m) =>
+        `calc(16px + (100% - 32px) * ${depthFraction(m)})`;
+
+      function paintMeters(id) {
+        const meters = shownMeters[id];
+        const label = document.getElementById(`meters-${id}`);
+        const marker = document.getElementById(`marker-${id}`);
+        const trail = document.getElementById(`trail-${id}`);
+        if (label) label.textContent = `${meters.toLocaleString()}m`;
+        if (marker) marker.style.top = `calc(${depthTop(meters)} - 22px)`;
+        if (trail) trail.style.height = depthTop(meters);
+      }
+
+      /* ---------- Rendering ---------- */
+      function renderBoard(justRevealed) {
+        const showRound =
+          state.phase === "REVEAL" || state.phase === "FINISHED";
+        board.hidden = !(isHost || showRound);
+        if (board.hidden) return;
+
+        if (!state.players.length) {
+          board.innerHTML =
+            "<h2>Live dive depths</h2><p>Waiting for divers to jump in...</p>";
+          return;
+        }
+
+        const lines = ZONES.slice(1)
+          .map(
+            (z) =>
+              `<div class="zone-line" style="top:${depthTop(z.from)}"></div>`,
+          )
+          .join("");
+        const depths = [...ZONES.map((z) => z.from), chartMax()]
+          .map(
+            (m) =>
+              `<span style="top:${m ? depthTop(m) : "8px"}">${m.toLocaleString()}m</span>`,
+          )
+          .join("");
+        const names = ZONES.map(
+          (z, i) =>
+            `<span class="zone-name" style="top:calc(16px + (100% - 32px) * ${(i + 0.5) / ZONES.length})">${z.name}</span>`,
+        ).join("");
+        const labels = depths + names;
+
+        const columns = state.players
+          .map((p, i) => {
+            const meters = shownMeters[p.id] ?? p.score * 10;
+            const gain = (p.lastPoints || 0) * 10;
+            const kind = tierClass(p.lastTier);
+            const id = esc(p.id);
+            const classes = [
+              "diver",
+              i === 0 && p.score > 0 ? "leader" : "",
+              p.id === myId ? "me" : "",
+              justRevealed && gain > 0 ? "plunge" : "",
+            ].join(" ");
+
+            return `
+          <div class="${classes}">
+            <div class="water">
+              ${lines}
+              <div class="trail" id="trail-${id}" style="height:${depthTop(meters)}"></div>
+              <div class="marker" id="marker-${id}" style="top:calc(${depthTop(meters)} - 22px)">${SHRIMP}</div>
+            </div>
+            <div class="name">#${i + 1} ${esc(p.name)}${p.online === false ? " (away)" : ""}</div>
+            <div class="meters" id="meters-${id}">${meters.toLocaleString()}m</div>
+            <div class="zone">${p.score} pts · ${zoneName(p.score * 10)}</div>
+            ${
+              showRound
+                ? `
+              <div>"${esc(p.lastAnswer || "—")}"</div>
+              <span class="tier ${kind}">${sprite(kind)} ${esc(p.lastTier || "No answer")}</span>
+              ${gain > 0 ? `<div class="gain">+${gain}m</div>` : ""}
+            `
+                : ""
+            }
+            ${
+              isHost && state.phase === "REVEAL"
+                ? `
+              <div>
+                ${TIERS.map(
+                  (t) =>
+                    `<button class="small" data-override="${t.points}" data-player="${id}" title="${t.name}">+${t.points}</button>`,
+                ).join("")}
+              </div>`
+                : ""
+            }
+          </div>`;
+          })
+          .join("");
+
+        const scrolled = board.querySelector(".chart")?.scrollLeft || 0;
+        board.innerHTML = `
+        <h2>Live dive depths</h2>
+        <div class="chart"><div class="axis">${labels}</div>${columns}</div>`;
+
+        // Keep the swipe position; at the reveal, bring your own diver into view.
+        const chart = board.querySelector(".chart");
+        chart.scrollLeft = scrolled;
+        const mine = chart.querySelector(".diver.me");
+        if (justRevealed && mine) {
+          const box = chart.getBoundingClientRect();
+          const me = mine.getBoundingClientRect();
+          chart.scrollLeft += me.left - box.left - (box.width - me.width) / 2;
+        }
+      }
+
+      // One card per result: the shrimp sinks, metres count up, then the tier lands.
+      // Players see their own card; the host screen shows everyone's.
+      function paintReveals() {
+        const list = document.getElementById("reveals");
+        if (!list) return;
+
+        state.players
+          .filter((p) => isHost || p.id === myId)
+          .forEach((p) => {
+            const points = p.lastPoints || 0;
+            const signature = JSON.stringify([
+              p.name,
+              p.lastAnswer,
+              p.lastTier,
+              points,
+              p.score,
+            ]);
+            let card = document.getElementById(`result-${p.id}`);
+            if (card?.dataset.signature === signature) return; // don't replay
+            if (!card) {
+              card = document.createElement("div");
+              card.id = `result-${p.id}`;
+              list.appendChild(card);
+            }
+            const kind = tierClass(p.lastTier);
+            card.dataset.signature = signature;
+            card.className = "result diving";
+            card.innerHTML = `
+          <div>${esc(p.name)}</div>
+          <div>"${esc(p.lastAnswer || "—")}"</div>
+          <div class="shaft"><div class="rush"></div><div class="sinker">${SHRIMP}</div></div>
+          <div class="dive-count">+0m</div>
+          <div class="verdict">
+            <span class="tier ${kind}">${sprite(kind)} ${esc(p.lastTier || "No answer")}</span>
+            <div class="points">+${points} pts</div>
+            <div class="zone">Now at ${(p.score * 10).toLocaleString()}m · ${zoneName(p.score * 10)}</div>
+          </div>`;
+            dive(card, points);
+          });
+      }
+
+      function dive(card, points) {
+        const shrimp = card.querySelector(".sinker");
+        const count = card.querySelector(".dive-count");
+        const meters = points * 10;
+        // Deeper answers sink further and take longer.
+        const share = Math.min(points / 100, 1);
+        const duration = settings.calm || !points ? 0 : 900 + 1600 * share;
+        const began = performance.now();
+
+        (function step(now) {
+          const t = duration
+            ? Math.max(0, Math.min((now - began) / duration, 1))
+            : 1;
+          const eased = 1 - Math.pow(1 - t, 3);
+          shrimp.style.top = `${8 + 106 * share * eased}px`;
+          count.textContent = `+${Math.round(meters * eased).toLocaleString()}m`;
+          if (t < 1 && card.isConnected) return requestAnimationFrame(step);
+          card.classList.replace("diving", "landed");
+        })(began);
+      }
+
+      function mainHtml() {
+        if (!isHost && !joined) {
+          return `
+          <div class="zone-banner">Custom dive edition</div>
+          <div class="mascot">${SHRIMP}</div>
+          <h1>Krillion</h1>
+          <p>Find the rarest answer to dive deeper into the abyss.</p>
+          <input id="nameInput" maxlength="20" placeholder="Your diver name" aria-label="Diver name" autocomplete="off">
+          <br><button data-action="join">Dive in</button>`;
+        }
+
+        if (state.phase === "LOBBY") {
+          return `
+          <div class="zone-banner">Surface — 0m</div>
+          <div class="mascot">${SHRIMP}</div>
+          <h1>Krillion</h1>
+          <p>Join on your phone at:<br>${esc(location.origin)}</p>
+          <p id="liveCount"></p>
+          ${
+            isHost
+              ? '<button data-action="next">Start dive (round 1)</button>'
+              : "<p>Waiting for the boat captain to start...</p>"
+          }`;
+        }
+
+        if (state.phase === "QUESTION") {
+          return `
+          <div class="zone-banner">Dive ${state.roundIndex + 1} of ${state.totalRounds}</div>
+          <h2>${esc(state.question.prompt)}</h2>
+          <div class="timer-num" id="timerNum"></div>
+          <div class="timer-bar"><div class="timer-fill" id="timerBar"></div></div>
+          ${
+            isHost
+              ? '<p id="liveCount"></p>'
+              : submitted
+                ? "<p>Answer locked! Bracing for the dive...</p>"
+                : `<input id="ansInput" maxlength="60" placeholder="Type rarest answer..." aria-label="Your answer" autocomplete="off">
+                 <p class="retry" id="retryMsg" role="alert"></p>
+                 <button data-action="answer">Lock in answer</button>`
+          }`;
+        }
+
+        if (state.phase === "REVEAL") {
+          const last = state.roundIndex + 1 >= state.totalRounds;
+          return `
+          <div class="zone-banner">Dive ${state.roundIndex + 1} results</div>
+          <h2>${esc(state.question.prompt)}</h2>
+          ${isHost ? `<button data-action="next">${last ? "Final standings" : "Next dive ➔"}</button>` : ""}
+          <div class="reveals" id="reveals"></div>`;
+        }
+
+        const winner = state.players[0];
+        return `
+        <div class="zone-banner">Expedition complete</div>
+        <h1>${esc(winner ? winner.name : "Diver")} wins!</h1>
+        <p>Max depth: ${((winner?.score || 0) * 10).toLocaleString()}m</p>
+        ${isHost ? '<button data-action="reset">New expedition</button>' : ""}`;
+      }
+
+      function showTime(seconds) {
+        const num = document.getElementById("timerNum");
+        const bar = document.getElementById("timerBar");
+        if (num) num.textContent = `${seconds}s`;
+        if (bar) {
+          bar.style.width = `${Math.max(0, Math.min(seconds / 25, 1)) * 100}%`;
+          bar.classList.toggle("urgent", seconds <= 5);
+        }
+      }
+
+      // The main panel is rebuilt only when the screen changes, so another
+      // player locking in never wipes what you are typing.
+      function render(justRevealed = false) {
+        if (!state) return;
+        const key = [state.phase, state.roundIndex, joined, submitted].join(
+          "|",
+        );
+        if (key !== viewKey) {
+          viewKey = key;
+          main.innerHTML = mainHtml();
+          document.getElementById(joined ? "ansInput" : "nameInput")?.focus();
+          showTime(state.timeLeft);
+        }
+
+        const count = document.getElementById("liveCount");
+        if (count) {
+          count.textContent =
+            state.phase === "LOBBY"
+              ? `${state.players.filter((p) => p.online !== false).length} diver(s) ready on deck`
+              : `${state.players.filter((p) => p.lastAnswer).length} / ${state.players.length} divers locked in`;
+        }
+        renderBoard(justRevealed);
+        paintReveals();
+      }
+
+      /* ---------- Actions ---------- */
+      function join() {
+        const name = document.getElementById("nameInput")?.value.trim();
+        if (!name) return;
+        socket.emit("join", name); // the server replies with 'session'
+      }
+
+      function answer() {
+        const input = document.getElementById("ansInput");
+        const text = input?.value.trim();
+        if (!text || checking) return;
+        checking = true;
+        const round = state.roundIndex;
+
+        socket.emit("submitAnswer", text, (result) => {
+          checking = false;
+          if (state.roundIndex !== round || state.phase !== "QUESTION") return;
+
+          if (result.ok) {
+            submitted = true;
+            sonar();
+            render();
+          } else if (result.suggestion) {
+            // Fill in the fix; the player presses Enter again to send it.
+            input.value = result.suggestion;
+            input.focus();
+            document.getElementById("retryMsg").classList.add("suggest");
+            document.getElementById("retryMsg").textContent =
+              `${text} → ${result.suggestion}. Press Enter to send.`;
+          } else {
+            buzz();
+            document.getElementById("retryMsg").classList.remove("suggest");
+            document.getElementById("retryMsg").textContent =
+              `"${text}" isn't on the list. Try again!`;
+            input.select();
+          }
+        });
+      }
+
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        const { action, toggle, override, player } = b.dataset;
+        if (action === "join") join();
+        if (action === "answer") answer();
+        if (action === "next") socket.emit("nextRound");
+        if (action === "reset") socket.emit("resetGame");
+        if (override)
+          socket.emit("hostOverride", {
+            playerId: player,
+            points: Number(override),
+          });
+        if (toggle) {
+          settings[toggle] = !settings[toggle];
+          try {
+            localStorage.setItem("dive-settings", JSON.stringify(settings));
+          } catch (err) {}
+          applySettings();
+          drawOcean();
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" || e.repeat) return;
+        if (e.target.id === "nameInput") join();
+        if (e.target.id === "ansInput") answer();
+      });
+
+      socket.on("session", (session) => {
+        sessionKey = session?.key ?? null;
+        myId = session?.id ?? null;
+        joined = !!session;
+        try {
+          if (sessionKey) localStorage.setItem("dive-key", sessionKey);
+          else localStorage.removeItem("dive-key");
+        } catch (e) {}
+        render();
+      });
+
+      // An answer in flight when the connection drops may never get a reply.
+      socket.on("disconnect", () => {
+        checking = false;
+      });
+
+      socket.on("timerTick", (seconds) => {
+        if (state) state.timeLeft = seconds;
+        showTime(seconds);
+        if (seconds > 0 && seconds <= 5) tone(440, 0, 0.08);
+      });
+
+      socket.on("stateUpdate", (next) => {
+        const previous = state;
+        const justRevealed =
+          previous && previous.phase !== "REVEAL" && next.phase === "REVEAL";
+        if (previous && previous.roundIndex !== next.roundIndex)
+          checking = false;
+        // The server knows whether we've locked in, even after a reload.
+        submitted = !!next.players.find((p) => p.id === myId)?.lastAnswer;
+        state = next;
+        targetDepth = Math.max(0, ...next.players.map((p) => p.score * 10));
+        render(justRevealed);
+        animateMeters(next.players);
+        if (justRevealed) chime();
+      });
+
+      applySettings();
+      addEventListener("resize", resize);
+      resize();
+      requestAnimationFrame(loop);
+    </script>
+  </body>
+</html>
