@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>KRILLION — Custom Dive</title>
+    <title>HOO HAA KRILLION</title>
     <script src="/socket.io/socket.io.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -332,22 +332,23 @@
         shape-rendering: crispEdges;
       }
       .krillion {
-        color: var(--krill);
+        color: #ffee00;
       }
       .deep {
-        color: var(--violet);
+        color: #c77dff;
       }
       .rare {
-        color: var(--line);
+        color: #ff4d4d;
       }
       .common {
-        color: var(--gold);
+        color: #b8bec9;
       }
       .schooler {
-        color: var(--mint);
+        color: #1fc7b6;
       }
       .miss {
-        color: #a9b3c7;
+        color: #ffffff;
+        border-style: dashed !important;
       }
       .gain {
         color: var(--mint);
@@ -371,17 +372,56 @@
         margin-top: 14px;
       }
       .result {
-        flex: 0 1 240px;
+        flex: 0 1 290px;
         min-width: 0;
         border: 2px solid var(--line);
         padding: 8px;
       }
+      .dive-row {
+        display: flex;
+        gap: 4px;
+        margin: 6px 0;
+      }
+      .ruler,
+      .readout {
+        position: relative;
+        flex: none;
+        width: 58px;
+        font-size: 0.95rem;
+        white-space: nowrap;
+      }
+      .ruler {
+        color: var(--dim);
+        text-align: right;
+      }
+      .ruler span,
+      .readout span {
+        position: absolute;
+        transform: translateY(-50%);
+      }
+      .ruler span {
+        right: 0;
+      }
+      .readout span {
+        left: 0;
+        text-align: left;
+        color: var(--gold);
+        font-size: 1.1rem;
+        line-height: 1;
+      }
       .shaft {
         position: relative;
-        height: 170px;
-        margin: 6px 0;
+        flex: 1;
+        min-width: 0;
+        height: 280px;
         overflow: hidden;
-        background: linear-gradient(180deg, #1f7ab5, #07223b 60%, #01060d);
+        background: linear-gradient(
+          180deg,
+          #1f7ab5 0%,
+          #0f4c75 20%,
+          #07223b 55%,
+          #01060d 100%
+        );
       }
       body.contrast .shaft {
         background: #000;
@@ -395,6 +435,9 @@
           transparent 0 26px,
           rgba(255, 255, 255, 0.2) 26px 28px
         );
+      }
+      .landed .rush {
+        display: none;
       }
       .diving .rush {
         animation: rush 0.35s linear infinite;
@@ -564,6 +607,42 @@
         tone(160, 0, 0.18, "sawtooth");
         tone(110, 0.16, 0.3, "sawtooth");
       };
+      // Splash of filtered noise plus a falling tone
+      function plunge() {
+        if (!settings.sound || !audio) return;
+        const at = audio.currentTime;
+        const length = 1.1;
+        const buffer = audio.createBuffer(
+          1,
+          audio.sampleRate * length,
+          audio.sampleRate,
+        );
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+        const noise = audio.createBufferSource();
+        const filter = audio.createBiquadFilter();
+        const gain = audio.createGain();
+        noise.buffer = buffer;
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(3000, at);
+        filter.frequency.exponentialRampToValueAtTime(120, at + length);
+        gain.gain.setValueAtTime(0.25, at);
+        gain.gain.exponentialRampToValueAtTime(0.001, at + length);
+        noise.connect(filter).connect(gain).connect(audio.destination);
+        noise.start(at);
+
+        const drop = audio.createOscillator();
+        const volume = audio.createGain();
+        drop.frequency.setValueAtTime(420, at);
+        drop.frequency.exponentialRampToValueAtTime(60, at + 0.7);
+        volume.gain.setValueAtTime(0.2, at);
+        volume.gain.exponentialRampToValueAtTime(0.001, at + 0.7);
+        drop.connect(volume).connect(audio.destination);
+        drop.start(at);
+        drop.stop(at + 0.7);
+      }
+
       const chime = () =>
         [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.2));
 
@@ -647,9 +726,15 @@
 
       function tierClass(tier = "") {
         const t = String(tier).toLowerCase();
+        // A host award takes the colour of the tier with the same points.
+        const bonus = t.match(/bonus \(\+(\d+)/);
+        if (bonus)
+          return tierClass(
+            TIERS.find((x) => x.points === Number(bonus[1]))?.name,
+          );
         if (t.includes("krillion")) return "krillion";
         if (t.includes("deep")) return "deep";
-        if (t.includes("rare") || t.includes("bonus")) return "rare";
+        if (t.includes("rare")) return "rare";
         if (t.includes("schooler")) return "schooler";
         if (t.includes("plankton")) return "common";
         return "miss";
@@ -773,8 +858,9 @@
 
       /* ---------- Rendering ---------- */
       function renderBoard(justRevealed) {
-        const showRound =
-          state.phase === "REVEAL" || state.phase === "FINISHED";
+        const showRound = ["REVEAL", "ROUND_OVER", "FINISHED"].includes(
+          state.phase,
+        );
         board.hidden = !(isHost || showRound);
         if (board.hidden) return;
 
@@ -895,18 +981,42 @@
             card.innerHTML = `
           <div>${esc(p.name)}</div>
           <div>"${esc(p.lastAnswer || "—")}"</div>
-          <div class="shaft"><div class="rush"></div><div class="sinker">${SHRIMP}</div></div>
+          <div class="dive-row">
+            <div class="ruler">${[...ZONES.map((z) => z.from), chartMax()]
+              .map(
+                (m) =>
+                  `<span style="top:${shaftTop(m)}">${m.toLocaleString()}m</span>`,
+              )
+              .join("")}</div>
+            <div class="shaft">
+              <div class="rush"></div>
+              ${ZONES.slice(1)
+                .map(
+                  (z) =>
+                    `<div class="zone-line" style="top:${shaftTop(z.from)}"></div>`,
+                )
+                .join("")}
+              <div class="sinker">${SHRIMP}</div>
+            </div>
+            <div class="readout"><span></span></div>
+          </div>
           <div class="dive-count">+0m</div>
           <div class="verdict">
             <span class="tier ${kind}">${sprite(kind)} ${esc(p.lastTier || "No answer")}</span>
             <div class="points">+${points} pts</div>
             <div class="zone">Now at ${(p.score * 10).toLocaleString()}m · ${zoneName(p.score * 10)}</div>
           </div>`;
-            dive(card, points);
+            dive(card, points, p.score);
           });
       }
 
-      function dive(card, points) {
+      // Like depthTop, with more padding so the big krill isn't clipped.
+      const shaftTop = (m) =>
+        `calc(32px + (100% - 64px) * ${depthFraction(m)})`;
+
+      function dive(card, points, score) {
+        const readout = card.querySelector(".readout span");
+        const from = Math.max(0, score - points) * 10; // depth before this round
         const shrimp = card.querySelector(".sinker");
         const count = card.querySelector(".dive-count");
         const meters = points * 10;
@@ -920,11 +1030,27 @@
             ? Math.max(0, Math.min((now - began) / duration, 1))
             : 1;
           const eased = 1 - Math.pow(1 - t, 3);
-          shrimp.style.top = `${8 + 106 * share * eased}px`;
+          // Drop like a falling leaf: swing side to side, settling at the bottom.
+          const swing = Math.sin(t * Math.PI * 5) * (1 - t);
+          const depth = Math.round(from + (score * 10 - from) * eased);
+          shrimp.style.top = `calc(${shaftTop(depth)} - 29px)`;
+          readout.style.top = shaftTop(depth);
+          readout.innerHTML = `${depth.toLocaleString()}m<br>${Math.round(depth / 10)} pts`;
+          shrimp.style.transform = `translateX(${swing * 30}px) rotate(${swing * 25}deg)`;
           count.textContent = `+${Math.round(meters * eased).toLocaleString()}m`;
           if (t < 1 && card.isConnected) return requestAnimationFrame(step);
           card.classList.replace("diving", "landed");
         })(began);
+      }
+
+      const END_BUTTON =
+        '<br><button class="small" data-action="end">End game now</button>';
+
+      function diveLabel() {
+        const { roundIndex: i, totalRounds: n, perRound } = state;
+        const round = Math.floor(i / perRound);
+        const size = Math.min(perRound, n - round * perRound);
+        return `Round ${round + 1} of ${Math.ceil(n / perRound)} · Dive ${(i % perRound) + 1} of ${size}`;
       }
 
       function mainHtml() {
@@ -932,7 +1058,7 @@
           return `
           <div class="zone-banner">Custom dive edition</div>
           <div class="mascot">${SHRIMP}</div>
-          <h1>Krillion</h1>
+          <h1>Hoo Haa Krillion</h1>
           <p>Find the rarest answer to dive deeper into the abyss.</p>
           <input id="nameInput" maxlength="20" placeholder="Your diver name" aria-label="Diver name" autocomplete="off">
           <br><button data-action="join">Dive in</button>`;
@@ -942,7 +1068,7 @@
           return `
           <div class="zone-banner">Surface — 0m</div>
           <div class="mascot">${SHRIMP}</div>
-          <h1>Krillion</h1>
+          <h1>Hoo Haa Krillion</h1>
           <p>Join on your phone at:<br>${esc(location.origin)}</p>
           <p id="liveCount"></p>
           ${
@@ -954,13 +1080,13 @@
 
         if (state.phase === "QUESTION") {
           return `
-          <div class="zone-banner">Dive ${state.roundIndex + 1} of ${state.totalRounds}</div>
+          <div class="zone-banner">${diveLabel()}</div>
           <h2>${esc(state.question.prompt)}</h2>
           <div class="timer-num" id="timerNum"></div>
           <div class="timer-bar"><div class="timer-fill" id="timerBar"></div></div>
           ${
             isHost
-              ? '<p id="liveCount"></p>'
+              ? `<p id="liveCount"></p>${END_BUTTON}`
               : submitted
                 ? "<p>Answer locked! Bracing for the dive...</p>"
                 : `<input id="ansInput" maxlength="60" placeholder="Type rarest answer..." aria-label="Your answer" autocomplete="off">
@@ -971,18 +1097,44 @@
 
         if (state.phase === "REVEAL") {
           const last = state.roundIndex + 1 >= state.totalRounds;
+          const roundEnd = (state.roundIndex + 1) % state.perRound === 0;
           return `
-          <div class="zone-banner">Dive ${state.roundIndex + 1} results</div>
+          <div class="zone-banner">${diveLabel()} results</div>
           <h2>${esc(state.question.prompt)}</h2>
-          ${isHost ? `<button data-action="next">${last ? "Final standings" : "Next dive ➔"}</button>` : ""}
+          ${isHost ? `<button data-action="next">${last ? "Final standings" : roundEnd ? "Round standings" : "Next dive ➔"}</button>${END_BUTTON}` : ""}
           <div class="reveals" id="reveals"></div>`;
         }
 
-        const winner = state.players[0];
+        // Totals include depth banked from earlier rounds.
+        const total = (p) => (p.banked || 0) + p.score;
+        const ranked = [...state.players].sort((a, b) => total(b) - total(a));
+        const table = ranked
+          .map(
+            (p, i) =>
+              `<div>#${i + 1} ${esc(p.name)}: ${total(p).toLocaleString()} pts</div>`,
+          )
+          .join("");
+        const round = Math.floor(state.roundIndex / state.perRound) + 1;
+
+        if (state.phase === "ROUND_OVER") {
+          const best = state.players[0];
+          return `
+          <div class="zone-banner">Round ${round} complete</div>
+          <h1>${esc(best ? best.name : "Diver")} takes the round!</h1>
+          <h2>Total so far</h2>${table}
+          ${
+            isHost
+              ? `<button data-action="next">Start round ${round + 1}</button>${END_BUTTON}`
+              : "<p>Next round starting soon...</p>"
+          }`;
+        }
+
+        const winner = ranked[0];
         return `
         <div class="zone-banner">Expedition complete</div>
         <h1>${esc(winner ? winner.name : "Diver")} wins!</h1>
-        <p>Max depth: ${((winner?.score || 0) * 10).toLocaleString()}m</p>
+        <p>Total depth: ${(winner ? total(winner) * 10 : 0).toLocaleString()}m</p>
+        ${table}
         ${isHost ? '<button data-action="reset">New expedition</button>' : ""}`;
       }
 
@@ -1054,7 +1206,7 @@
             buzz();
             document.getElementById("retryMsg").classList.remove("suggest");
             document.getElementById("retryMsg").textContent =
-              `"${text}" isn't on the list. Try again!`;
+              '"no signal" : no echo. try again';
             input.select();
           }
         });
@@ -1068,6 +1220,11 @@
         if (action === "answer") answer();
         if (action === "next") socket.emit("nextRound");
         if (action === "reset") socket.emit("resetGame");
+        if (
+          action === "end" &&
+          confirm("End the game now and show final standings?")
+        )
+          socket.emit("endGame");
         if (override)
           socket.emit("hostOverride", {
             playerId: player,
@@ -1123,7 +1280,10 @@
         targetDepth = Math.max(0, ...next.players.map((p) => p.score * 10));
         render(justRevealed);
         animateMeters(next.players);
-        if (justRevealed) chime();
+        if (justRevealed) {
+          plunge();
+          setTimeout(chime, settings.calm ? 900 : 2500); // after the last diver lands
+        }
       });
 
       applySettings();

@@ -19,6 +19,7 @@ let state = {
   players: {}, // playerId -> { id, name, online, score, lastAnswer, lastRejected, lastPoints, lastTier }
 };
 
+const PER_ROUND = 7;
 let timer = null;
 
 // Each phone keeps a private key so it can reclaim its player after a disconnect.
@@ -120,6 +121,7 @@ function broadcastState() {
     phase: state.phase,
     roundIndex: state.roundIndex,
     totalRounds: questions.length,
+    perRound: PER_ROUND,
     timeLeft: state.timeLeft,
     question: currentQ,
     players: Object.values(state.players).sort((a, b) => b.score - a.score),
@@ -214,6 +216,26 @@ io.on("connection", (socket) => {
 
   socket.on("nextRound", () => {
     clearInterval(timer);
+
+    // After every 7th question, pause on the round standings.
+    const next = state.roundIndex + 1;
+    if (
+      state.phase === "REVEAL" &&
+      next % PER_ROUND === 0 &&
+      next < questions.length
+    ) {
+      state.phase = "ROUND_OVER";
+      broadcastState();
+      return;
+    }
+    // New round: bank each score and start again from the surface.
+    if (state.phase === "ROUND_OVER") {
+      Object.values(state.players).forEach((p) => {
+        p.banked = (p.banked || 0) + p.score;
+        p.score = 0;
+      });
+    }
+
     state.roundIndex++;
     if (state.roundIndex >= questions.length) {
       state.phase = "FINISHED";
@@ -235,6 +257,16 @@ io.on("connection", (socket) => {
         io.emit("timerTick", state.timeLeft);
       }
     }, 1000);
+  });
+
+  socket.on("endGame", () => {
+    if (!["QUESTION", "REVEAL", "ROUND_OVER"].includes(state.phase)) return;
+    clearInterval(timer);
+    // A question still being answered isn't scored.
+    if (state.phase === "QUESTION")
+      Object.values(state.players).forEach(clearRound);
+    state.phase = "FINISHED";
+    broadcastState();
   });
 
   socket.on("hostOverride", ({ playerId, points }) => {
@@ -260,6 +292,7 @@ io.on("connection", (socket) => {
         return;
       }
       p.score = 0;
+      p.banked = 0;
       clearRound(p);
     });
     broadcastState();
