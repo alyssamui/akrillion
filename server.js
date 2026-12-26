@@ -16,10 +16,25 @@ let state = {
   phase: "LOBBY", // LOBBY | QUESTION | REVEAL | FINISHED
   roundIndex: -1,
   timeLeft: 25,
+  countdown: 0, // seconds to read the question before the clock starts
   players: {}, // playerId -> { id, name, online, score, lastAnswer, lastRejected, lastPoints, lastTier }
 };
 
 const PER_ROUND = 7;
+const COUNTDOWN = 3;
+const HOST_AWARDS = [10, 30, 60, 85, 100];
+
+// Set HOST_PASSWORD on Render. Without it a random one is printed in the logs,
+// so the host controls are never left open.
+const HOST_PASSWORD = process.env.HOST_PASSWORD || randomUUID().slice(0, 8);
+if (!process.env.HOST_PASSWORD) console.log(`Host password: ${HOST_PASSWORD}`);
+
+// Run a host action only for a socket that has given the password.
+function hostOnly(socket, event, handler) {
+  socket.on(event, (data) => {
+    if (socket.data.isHost) handler(data);
+  });
+}
 let timer = null;
 
 // Each phone keeps a private key so it can reclaim its player after a disconnect.
@@ -27,14 +42,64 @@ let timer = null;
 const sessions = new Map(); // key -> playerId
 const activeSocket = new Map(); // playerId -> socket.id currently in control
 
-function findMatch(question, answer) {
-  const raw = String(answer || "")
+// ---- Answer matching ----
+
+// UK spellings treated the same as US ones.
+const SPELLINGS = {
+  favourite: "favorite",
+  colour: "color",
+  grey: "gray",
+  centre: "center",
+  theatre: "theater",
+};
+
+// "Matches" -> "match", "parties" -> "party", "games" -> "game".
+function singular(word) {
+  word = SPELLINGS[word] || word;
+  if (word.length <= 3 || /(ss|us|is)$/.test(word)) return word;
+  if (word.length > 4 && word.endsWith("ies")) return word.slice(0, -3) + "y";
+  if (/(ch|sh|x|ss)es$/.test(word)) return word.slice(0, -2);
+  return word.endsWith("s") ? word.slice(0, -1) : word;
+}
+
+// Ignore capitals, accents, punctuation, plurals and a leading "the", "a" or "an".
+// + and # are kept so that "C++" and "C#" stay different.
+function normalize(text) {
+  return String(text || "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/['’`]/g, "")
+    .replace(/[^\p{L}\p{N}+#]+/gu, " ")
     .trim()
-    .toLowerCase();
-  return question.answers.find(
-    (a) =>
-      a.canonical.toLowerCase() === raw ||
-      (a.aliases && a.aliases.some((alias) => alias.toLowerCase() === raw)),
+    .replace(/^(the|an|a) /, "")
+    .split(" ")
+    .map(singular)
+    .join(" ");
+}
+
+const termsOf = (entry) => [entry.canonical, ...(entry.aliases || [])];
+
+// An exact answer or alias. Exact spelling wins ("Portals" is not "Portal"),
+// then full answers are checked before any alias.
+function findMatch(question, answer) {
+  const find = (clean) => {
+    const typed = clean(answer);
+    if (!typed) return undefined;
+    return (
+      question.answers.find((a) => clean(a.canonical) === typed) ||
+      question.answers.find((a) =>
+        (a.aliases || []).some((x) => clean(x) === typed),
+      )
+    );
+  };
+  return (
+    find((text) =>
+      String(text || "")
+        .trim()
+        .toLowerCase(),
+    ) || find(normalize)
   );
 }
 
@@ -58,53 +123,137 @@ function typoDistance(a, b) {
   return d[a.length][b.length];
 }
 
-// Lower case, without spaces or punctuation: "Table-top" equals "tabletop".
-const squash = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-
-// True if `typed` is the start of the full name ("tabletop", "tabletop sim").
-// Later words on their own ("simulator") are too broad to count.
-function isShortFor(typed, name) {
-  const short = squash(typed);
-  const full = squash(name);
-  return short.length >= 5 && short !== full && full.startsWith(short);
+// A rough "how it sounds" key: the first letter, then the main consonants.
+function soundKey(text) {
+  const s = text
+    .replace(/ /g, "")
+    .replace(/ph/g, "f")
+    .replace(/ght/g, "t")
+    .replace(/ck|c|q/g, "k")
+    .replace(/z/g, "s");
+  return (
+    s.slice(0, 1) +
+    s
+      .slice(1)
+      .replace(/[aeiouyh]/g, "")
+      .replace(/(.)\1+/g, "$1")
+  );
 }
 
-// The full name to offer, or null if nothing is close or it's a toss-up.
+const letters = (text) => [...text].sort().join("");
+const digits = (text) => text.replace(/\D/g, "");
+const sortWords = (text) => text.split(" ").sort().join(" ");
+const dropSmallWords = (text) =>
+  text
+    .split(" ")
+    .filter((w) => !["the", "a", "an", "of"].includes(w))
+    .join(" ");
+
+// Same words in another order, a missing "the"/"of", or one extra word ("my minecraft").
+function isRewording(typed, target) {
+  const words = typed.split(" ");
+  if (words.length < 2) return false;
+  if (target.includes(" ") && sortWords(typed) === sortWords(target))
+    return true;
+  const trimmed = dropSmallWords(typed);
+  if (trimmed.length >= 6 && trimmed === dropSmallWords(target)) return true;
+  return (
+    words.length <= 3 &&
+    target.length >= 5 &&
+    !target.includes(" ") &&
+    !digits(typed) &&
+    (words[0] === target || words[words.length - 1] === target)
+  );
+}
+
+// One typo in each of up to two words ("leage of legend"). Infinity if it doesn't fit.
+function wordByWordTypos(typed, target) {
+  const a = typed.split(" ");
+  const b = target.split(" ");
+  if (a.length < 2 || a.length !== b.length || digits(typed + target))
+    return Infinity;
+  let changed = 0;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] === b[i]) continue;
+    const shortest = Math.min(a[i].length, b[i].length);
+    if (shortest <= 3 || (shortest <= 5 && a[i][0] !== b[i][0]))
+      return Infinity;
+    if (typoDistance(a[i], b[i]) > 1) return Infinity;
+    changed++;
+  }
+  return changed >= 1 && changed <= 2 ? changed : Infinity;
+}
+
+// Typos across the whole answer. Longer answers allow two.
+function wholeTypos(typed, target) {
+  const shortest = Math.min(typed.length, target.length);
+  const longest = Math.max(typed.length, target.length);
+  const allowed = shortest >= 7 || (longest >= 7 && shortest >= 6) ? 2 : 1;
+  if (longest - shortest > allowed) return Infinity;
+  const distance = typoDistance(typed, target);
+  if (distance > allowed) return Infinity;
+  // Two typos also need the same first letter, sound or set of letters.
+  const alike =
+    typed[0] === target[0] ||
+    soundKey(typed) === soundKey(target) ||
+    letters(typed) === letters(target);
+  return distance === 2 && !alike ? Infinity : distance;
+}
+
+// True if `typed` is the start of the full name and has at least its whole first
+// word ("tabletop", "tabletop sim"). "table" or "simulator" are too little.
+function isShortFor(typed, target) {
+  const short = typed.replace(/ /g, "");
+  const full = target.replace(/ /g, "");
+  const firstWord = target.split(" ")[0];
+  return (
+    short.length >= 5 &&
+    short !== full &&
+    short.startsWith(firstWord) &&
+    full.startsWith(short)
+  );
+}
+
+// The full name to offer, or null if nothing is close. The player confirms it with Enter.
 function findSuggestion(question, answer) {
-  const typed = squash(String(answer || ""));
+  const typed = normalize(answer);
+  if (typed.length <= 3) return null;
+
+  // Reworded answers come first.
+  for (const entry of question.answers) {
+    if (termsOf(entry).some((term) => isRewording(typed, normalize(term)))) {
+      return entry.canonical;
+    }
+  }
+
+  // Then the closest typo or shortened name; a tie goes to the one listed first.
   let best = null;
   let bestScore = Infinity;
-  let tied = false;
-
-  question.answers.forEach((entry) => {
-    [entry.canonical, ...(entry.aliases || [])].forEach((term) => {
-      const target = squash(term);
-      // Longer words allow more typos; 3 letters or fewer must be exact.
-      const allowed = target.length <= 3 ? 0 : target.length <= 7 ? 1 : 2;
-      const distance = typoDistance(typed, target);
-      let score = distance <= allowed ? distance : Infinity;
-      // A shortened name counts too, but ranks behind a one-letter typo.
-      if (isShortFor(String(answer), term)) score = Math.min(score, 1.5);
-      if (score === Infinity) return;
-
+  for (const entry of question.answers) {
+    for (const term of termsOf(entry)) {
+      const target = normalize(term);
+      if (target.length <= 3 || digits(typed) !== digits(target)) continue;
+      let score = Math.min(
+        wordByWordTypos(typed, target),
+        wholeTypos(typed, target),
+      );
+      if (isShortFor(typed, target)) score = Math.min(score, 1.5);
       if (score < bestScore) {
         best = entry;
         bestScore = score;
-        tied = false;
-      } else if (score === bestScore && entry !== best) {
-        tied = true;
       }
-    });
-  });
-
-  return best && !tied ? best.canonical : null;
+    }
+  }
+  return best ? best.canonical : null;
 }
 
 function clearRound(p) {
   p.lastAnswer = "";
   p.lastRejected = "";
+  p.draft = ""; // what is in their answer box, sent if time runs out
   p.lastPoints = 0;
   p.lastTier = "";
+  p.bonus = 0;
 }
 
 function broadcastState() {
@@ -123,8 +272,16 @@ function broadcastState() {
     totalRounds: questions.length,
     perRound: PER_ROUND,
     timeLeft: state.timeLeft,
+    countdown: state.countdown,
     question: currentQ,
-    players: Object.values(state.players).sort((a, b) => b.score - a.score),
+    // lastRejected and draft stay on the server, and answers stay hidden until the reveal.
+    players: Object.values(state.players)
+      .sort((a, b) => b.score - a.score)
+      .map(({ lastRejected, draft, ...p }) => ({
+        ...p,
+        locked: Boolean(p.lastAnswer),
+        lastAnswer: state.phase === "QUESTION" ? "" : p.lastAnswer,
+      })),
   });
 }
 
@@ -134,9 +291,17 @@ function endRound() {
   const currentQ = questions[state.roundIndex];
 
   Object.values(state.players).forEach((p) => {
-    // A valid alias still counts if time ran out before they confirmed it.
-    if (!p.lastAnswer && findMatch(currentQ, p.lastRejected)) {
-      p.lastAnswer = p.lastRejected;
+    // Time ran out: send what's in their box, with any typo fix applied.
+    if (!p.lastAnswer && p.draft) {
+      p.lastAnswer =
+        findMatch(currentQ, p.draft)?.canonical ||
+        findSuggestion(currentQ, p.draft) ||
+        "";
+      if (!p.lastAnswer) p.lastRejected = p.draft;
+    }
+    // A valid alias they tried earlier still counts.
+    if (!p.lastAnswer) {
+      p.lastAnswer = findMatch(currentQ, p.lastRejected)?.canonical || "";
     }
     const match = p.lastAnswer && findMatch(currentQ, p.lastAnswer);
 
@@ -153,6 +318,7 @@ function endRound() {
       p.lastPoints = 0;
       p.lastTier = "No Answer";
     }
+    p.history.push(p.lastPoints); // one entry per question, for "Copy result"
   });
 
   broadcastState();
@@ -172,36 +338,64 @@ io.on("connection", (socket) => {
   const key = socket.handshake.auth?.key;
   // A key we don't recognise means the server restarted: ask for a new name.
   if (key && !attach(socket, key)) socket.emit("session", null);
+  socket.data.isHost = socket.handshake.auth?.hostKey === HOST_PASSWORD;
+  socket.emit("host", socket.data.isHost);
   broadcastState();
 
-  socket.on("join", (name) => {
-    const cleanName = String(name || "")
-      .trim()
-      .slice(0, 18);
-    if (!cleanName || state.players[socket.data.playerId]) return;
+  socket.on("hostLogin", (password, reply) => {
+    if (typeof reply !== "function") return;
+    socket.data.isHost = password === HOST_PASSWORD;
+    reply({ ok: socket.data.isHost });
+  });
+
+  socket.on("join", (name, reply) => {
+    if (typeof name !== "string" || state.players[socket.data.playerId]) return;
+    const cleanName = name.replace(/\s+/g, " ").trim().slice(0, 18);
+    if (!cleanName) return;
+    const taken = Object.values(state.players).some(
+      (p) => p.name.toLowerCase() === cleanName.toLowerCase(),
+    );
+    if (taken) {
+      if (typeof reply === "function")
+        reply({ error: "That name is taken. Try another." });
+      return;
+    }
     const id = randomUUID();
     const newKey = randomUUID();
-    state.players[id] = { id, name: cleanName, online: true, score: 0 };
+    state.players[id] = {
+      id,
+      name: cleanName,
+      online: true,
+      score: 0,
+      history: [],
+    };
     clearRound(state.players[id]);
     sessions.set(newKey, id);
     attach(socket, newKey);
     broadcastState();
   });
 
+  socket.on("draft", (data) => {
+    const p = state.players[socket.data.playerId];
+    if (state.phase !== "QUESTION" || !p || p.lastAnswer) return;
+    if (data?.round !== state.roundIndex || typeof data.text !== "string")
+      return;
+    p.draft = data.text.trim().slice(0, 60);
+  });
+
   socket.on("submitAnswer", (answer, reply) => {
-    if (typeof reply !== "function") return;
+    if (typeof reply !== "function" || typeof answer !== "string") return;
     const p = state.players[socket.data.playerId];
     if (state.phase !== "QUESTION" || !p || p.lastAnswer) {
       return reply({ ok: false });
     }
+    if (state.countdown > 0) return reply({ ok: false, wait: true });
 
-    const text = String(answer || "")
-      .trim()
-      .slice(0, 60);
+    const text = answer.trim().slice(0, 60);
     const question = questions[state.roundIndex];
     const match = findMatch(question, text);
     // Aliases ("tts") are corrected to the full answer before they're sent.
-    if (!match || text.toLowerCase() !== match.canonical.toLowerCase()) {
+    if (!match || normalize(text) !== normalize(match.canonical)) {
       p.lastRejected = text;
       const suggestion = match
         ? match.canonical
@@ -209,12 +403,22 @@ io.on("connection", (socket) => {
       return reply({ ok: false, suggestion });
     }
 
-    p.lastAnswer = text;
+    p.lastAnswer = match.canonical;
     reply({ ok: true });
-    broadcastState();
+
+    // Don't wait out the clock once everyone who's connected has locked in.
+    const waiting = Object.values(state.players).some(
+      (x) => x.online && !x.lastAnswer,
+    );
+    if (waiting) broadcastState();
+    else endRound();
   });
 
-  socket.on("nextRound", () => {
+  hostOnly(socket, "nextRound", (seen) => {
+    // Ignore a press made from an out-of-date screen (e.g. two hosts at once).
+    if (seen?.phase !== state.phase || seen?.roundIndex !== state.roundIndex)
+      return;
+    if (!["LOBBY", "REVEAL", "ROUND_OVER"].includes(state.phase)) return;
     clearInterval(timer);
 
     // After every 7th question, pause on the round standings.
@@ -245,11 +449,17 @@ io.on("connection", (socket) => {
 
     state.phase = "QUESTION";
     state.timeLeft = 25;
+    state.countdown = COUNTDOWN;
     Object.values(state.players).forEach(clearRound);
 
     broadcastState();
 
     timer = setInterval(() => {
+      if (state.countdown > 0) {
+        state.countdown--;
+        broadcastState();
+        return;
+      }
       state.timeLeft--;
       if (state.timeLeft <= 0) {
         endRound();
@@ -259,7 +469,7 @@ io.on("connection", (socket) => {
     }, 1000);
   });
 
-  socket.on("endGame", () => {
+  hostOnly(socket, "endGame", () => {
     if (!["QUESTION", "REVEAL", "ROUND_OVER"].includes(state.phase)) return;
     clearInterval(timer);
     // A question still being answered isn't scored.
@@ -269,16 +479,23 @@ io.on("connection", (socket) => {
     broadcastState();
   });
 
-  socket.on("hostOverride", ({ playerId, points }) => {
-    const p = state.players[playerId];
+  hostOnly(socket, "hostOverride", (data) => {
+    const { playerId, points } = data || {};
+    if (state.phase !== "REVEAL" || !HOST_AWARDS.includes(points)) return;
+    const p = Object.values(state.players).find((x) => x.id === playerId);
     if (!p) return;
-    p.score += points;
-    p.lastPoints += points;
-    p.lastTier = `Host Bonus (+${points})`;
+    // One award per question: another replaces it, the same one again removes it.
+    if (!p.bonus) p.baseTier = p.lastTier;
+    const bonus = p.bonus === points ? 0 : points;
+    p.score += bonus - (p.bonus || 0);
+    p.lastPoints += bonus - (p.bonus || 0);
+    p.bonus = bonus;
+    p.lastTier = bonus ? `Host Bonus (+${bonus})` : p.baseTier;
+    p.history[p.history.length - 1] = bonus || p.lastPoints;
     broadcastState();
   });
 
-  socket.on("resetGame", () => {
+  hostOnly(socket, "resetGame", () => {
     clearInterval(timer);
     state.phase = "LOBBY";
     state.roundIndex = -1;
@@ -293,6 +510,7 @@ io.on("connection", (socket) => {
       }
       p.score = 0;
       p.banked = 0;
+      p.history = [];
       clearRound(p);
     });
     broadcastState();
