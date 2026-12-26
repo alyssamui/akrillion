@@ -1,866 +1,1625 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HOO HAA KRILLION</title>
-  <script src="/socket.io/socket.io.js"></script>
-  <style>
-    :root {
-      --ink: #e8fbff;
-      --dim: #8ecae6;
-      --panel: rgba(3, 16, 32, 0.9);
-      --line: #4cc9f0;
-      --shadow: #01060d;
-      --krill: #ff6b6b;
-      --gold: #ffd166;
-      --mint: #06d6a0;
-      --violet: #c77dff;
-    }
-    body.contrast {
-      --ink: #fff;
-      --dim: #fff;
-      --panel: #000;
-      --line: #fff;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: 'VT323', monospace;
-      font-size: 1.3rem;
-      line-height: 1.3;
-      color: var(--ink);
-      background: var(--shadow);
-      overflow-x: hidden;
-    }
-
-    #ocean {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      image-rendering: pixelated;
-      z-index: -1;
-    }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      gap: 8px;
-      padding: 10px 12px 0;
-    }
-
-    .wrapper {
-      max-width: 1050px;
-      margin: 0 auto;
-      padding: 16px;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 20px;
-      align-items: start;
-    }
-    .wrapper.host-mode { max-width: 1280px; }
-
-    .box {
-      background: var(--panel);
-      border: 4px solid var(--line);
-      box-shadow: 0 0 0 4px var(--shadow), 8px 8px 0 4px rgba(0, 0, 0, 0.45);
-      padding: 22px;
-      text-align: center;
-      overflow-wrap: anywhere;
-    }
-
-    h1, h2 {
-      font-weight: 400;
-      text-transform: uppercase;
-      text-shadow: 3px 3px 0 var(--shadow);
-      margin: 10px 0;
-      line-height: 1.1;
-    }
-    h1 { font-size: 3rem; color: var(--krill); }
-    h2 { font-size: 2rem; }
-
-    .zone-banner {
-      display: inline-block;
-      border: 2px solid var(--line);
-      color: var(--line);
-      padding: 2px 12px;
-    }
-
-    input {
-      width: 100%;
-      max-width: 420px;
-      padding: 10px;
-      font: 1.5rem 'VT323', monospace;
-      text-align: center;
-      background: #031525;
-      color: #fff;
-      border: 3px solid var(--line);
-      margin: 10px 0;
-    }
-    input:focus { outline: none; border-color: var(--gold); }
-
-    button {
-      font: 1.35rem 'VT323', monospace;
-      text-transform: uppercase;
-      padding: 8px 18px;
-      background: var(--krill);
-      color: #14020a;
-      border: 3px solid #fff;
-      box-shadow: 0 4px 0 #7d1f22;
-      cursor: pointer;
-      margin: 6px 4px;
-    }
-    button:active { transform: translateY(4px); box-shadow: none; }
-    button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-
-    button.small {
-      font-size: 1rem;
-      padding: 3px 10px;
-      margin: 4px 4px 0 0;
-      background: #12395f;
-      color: #fff;
-      border-width: 2px;
-      box-shadow: none;
-    }
-    .toolbar button.small { margin: 0; }
-    button.small[aria-pressed="true"] { background: var(--mint); color: #02140f; }
-
-    .retry { color: var(--krill); min-height: 1.3em; margin: 4px 0; }
-    .retry.suggest { color: #8fd8ff; }
-
-    .timer-num { font-size: 3rem; color: var(--gold); }
-    .timer-bar {
-      height: 18px;
-      max-width: 460px;
-      margin: 0 auto 10px;
-      background: var(--shadow);
-      border: 3px solid #fff;
-    }
-    .timer-fill {
-      height: 100%;
-      background: var(--mint);
-      transition: width 1s steps(8);
-    }
-    .timer-fill.urgent { background: var(--krill); }
-
-    .board { text-align: left; }
-    .board h2 { color: var(--line); font-size: 1.6rem; }
-
-    .chart { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
-    .water, .axis {
-      position: relative;
-      height: 420px;
-      margin-bottom: 8px;
-    }
-    .axis { width: 80px; flex: none; color: var(--dim); font-size: 1rem; white-space: nowrap; }
-    .axis span { position: absolute; right: 0; transform: translateY(-50%); }
-    .axis .zone-name { color: var(--line); text-transform: uppercase; }
-    .diver { flex: 1 0 118px; min-width: 0; text-align: center; }
-    .diver .tier { font-size: 1.05rem; padding: 2px 5px; gap: 4px; overflow-wrap: normal; }
-    .water {
-      margin-top: 0;
-      border: 2px solid var(--line);
-      overflow: hidden;
-      background: linear-gradient(180deg, #1f7ab5 0%, #0f4c75 20%, #07223b 55%, #01060d 100%);
-    }
-    body.contrast .water { background: #000; }
-    .zone-line {
-      position: absolute;
-      left: 0;
-      right: 0;
-      border-top: 2px dashed rgba(255, 255, 255, 0.25);
-    }
-    .trail {
-      position: absolute;
-      left: 50%;
-      top: 0;
-      border-left: 3px dotted var(--line);
-    }
-    .marker {
-      position: absolute;
-      left: 50%;
-      width: 48px;
-      height: 44px;
-      margin-left: -24px;
-      color: var(--krill);
-    }
-    .marker img { width: 100%; height: 100%; shape-rendering: crispEdges; }
-    .diver.leader .water { border-color: var(--gold); box-shadow: inset 0 0 18px rgba(255, 209, 102, 0.45); }
-    .diver.leader .marker { color: var(--gold); }
-    /* OpenKrillion dive chart */
-    .chart { gap: 0; padding: 0 6px; border-left: 1px solid #3d536a; }
-    .water, body.contrast .water {
-      border: 0;
-      border-top: 1px solid #3d536a;
-      background: repeating-linear-gradient(0deg, transparent 0 35px, #7d93b813 35px 36px);
-    }
-    .diver.leader .water { border-color: #ffd166; box-shadow: none; }
-    .zone-line { border-top: 1px solid #7d93b826; }
-    .trail { border-left: 1px solid var(--dot, #43556b); opacity: .6; }
-    .marker { width: 32px; height: 32px; margin-left: -16px; display: grid; place-items: center; }
-    .marker img, .marker .icon { width: 100%; height: 100%; image-rendering: pixelated; }
-    .diver.me .name { text-decoration: underline; color: var(--mint); }
-    .diver.plunge .marker { animation: plunge 0.7s steps(7); }
-    @keyframes plunge {
-      0% { transform: translateY(-22px); }
-      60% { transform: translateY(6px); }
-      100% { transform: translateY(0); }
-    }
-    .meters { color: var(--gold); font-size: 1.6rem; }
-    .zone { color: var(--dim); font-size: 1rem; }
-
-    .tier {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      justify-content: center;
-      padding: 2px 8px;
-      border: 2px solid currentColor;
-      text-transform: uppercase;
-    }
-    .tier .icon { width: 24px; height: 24px; }
-    .krillion { color: #ffd166; }
-    .deep { color: #9d7bff; }
-    .rare { color: #ff5252; }
-    .common { color: #8fa3c4; }
-    .schooler { color: #4de3ff; }
-    .miss { color: #ffffff; border-style: dashed !important; }
-    .gain { color: var(--mint); }
-
-    /* Finger-sized tap targets on touch screens */
-    @media (pointer: coarse) {
-      button, button.small { min-width: 44px; min-height: 44px; }
-    }
-
-    /* ---------- Round result cards ---------- */
-    .reveals { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 14px; }
-    .result { flex: 0 1 290px; min-width: 0; border: 2px solid var(--line); padding: 8px; }
-    .shaft {
-      position: relative;
-      height: 300px;
-      margin: 6px 0;
-      overflow: hidden;
-      background: #050a14;
-      border: 0;
-    }
-    .rung {
-      position: absolute;
-      left: 0;
-      right: 0;
-      border-top: 1px dashed var(--line);
-      color: var(--line);
-      font-size: .9rem;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-      text-align: left;
-      opacity: .45;
-    }
-    .rung span { display: inline-flex; align-items: center; gap: 4px; }
-    .rung .icon { width: 16px; height: 16px; }
-    .rung.active { opacity: 1; text-shadow: 0 0 12px var(--line); }
-    .live { color: var(--gold); }
-    .sinker {
-      position: absolute;
-      left: 50%;
-      width: 48px;
-      height: 48px;
-      margin-left: 20px;
-    }
-    .sinker img { width: 100%; height: 100%; }
-    .dive-count { font-size: 2.4rem; color: var(--gold); }
-    .verdict { visibility: hidden; }
-    .landed .verdict { visibility: visible; animation: stamp 0.35s steps(5); }
-    @keyframes stamp { from { transform: scale(1.8); opacity: 0; } }
-    .points { font-size: 2rem; color: var(--mint); }
-
-    .mascot { width: 96px; margin: 10px auto 0; }
-    .mascot img { display: block; width: 100%; }
-
-    /* ---------- Big groups on the host screen (7 or more players) ---------- */
-    body.crowd .wrapper { max-width: min(1800px, 100%); }
-    body.crowd .reveals { gap: 10px; }
-    body.crowd .result {
-      flex: 0 0 calc((100% - 60px) / 7);
-      min-width: 150px;
-      font-size: 1.1rem;
-      line-height: 1.15;
-      overflow-wrap: anywhere;
-    }
-    body.crowd .shaft { height: 130px; }
-    body.crowd .rung { font-size: 0; }
-    body.crowd .rung .icon { width: 12px; height: 12px; }
-    body.crowd .sinker { width: 28px; height: 28px; margin: 10px 0 0 4px; }
-    body.crowd .result .live, body.crowd .result .zone { display: none; }
-    body.crowd .dive-count { font-size: 1.7rem; }
-    body.crowd .points { font-size: 1.5rem; }
-    body.crowd .result .tier { font-size: 1rem; padding: 1px 4px; gap: 4px; overflow-wrap: normal; }
-    body.crowd .result .tier .icon { width: 16px; height: 16px; }
-    body.crowd .water, body.crowd .axis { height: 300px; }
-    body.crowd .diver { flex: 1 1 0; min-width: 84px; padding: 0 2px; font-size: 1.1rem; overflow-wrap: anywhere; }
-    body.crowd .diver .meters { font-size: 1.3rem; }
-    body.crowd .diver .zone { font-size: .9rem; }
-    body.crowd .diver button.small { margin: 2px; padding: 2px 4px; }
-    /* The cards already show each answer and tier during the reveal. */
-    body.crowd.revealing .diver .answer, body.crowd.revealing .diver > .tier, body.crowd.revealing .diver .gain { display: none; }
-
-    body.calm *, body.calm *::before { animation: none !important; transition: none !important; }
-
-    /* ---------- Theme adapted from OpenKrillion (MIT) ---------- */
-    :root { --common: #8fa3c4; --schooler: #4de3ff; --rare: #ff5252; --deep: #9d7bff; --krillion: #ffd166; }
-    .shrimp, .icon { image-rendering: pixelated; }
-    @font-face { font-family: VT323; src: url('/assets/vt323-latin-400-normal.woff2') format('woff2'); font-display: swap; }
-    :root { --ink: #e8f1ff; --dim: #7d93b8; --panel: #0b182bee; --line: #4de3ff; --shadow: #050a14; --krill: #ff5d8f; }
-    body.contrast { --ink: #fff; --dim: #fff; --panel: #000; --line: #fff; }
-    .crt, .vignette { position: fixed; inset: 0; pointer-events: none; }
-    .crt { z-index: 30; opacity: .45; background: repeating-linear-gradient(0deg, #0000002e 0 1px, transparent 1px 3px); }
-    .vignette { z-index: -1; background: radial-gradient(ellipse at 50% 40%, transparent 50%, #02040a66 100%); }
-    body.contrast .crt, body.contrast .vignette { display: none; }
-    #mascot { position: fixed; z-index: -1; width: 64px; height: 64px; filter: drop-shadow(0 0 10px #ff5d8f55); }
-    #mascot img { width: 100%; height: 100%; }
-    .box { border: 4px solid #071222; box-shadow: 0 5px 0 #02070d, 0 0 50px #4de3ff14; }
-    body.contrast .box { border-color: #fff; }
-    h1 { font-size: clamp(2.8rem, 9vw, 5rem); color: var(--ink); line-height: .95; letter-spacing: .02em;
-         text-shadow: -4px 3px #ff5d8f, 4px -3px #4de3ffd9, 0 0 30px #4de3ff59; animation: glitch 7s steps(1) infinite; }
-    @keyframes glitch { 95% { transform: translateX(1px); } 97% { transform: translateX(-1px); } }
-    h2 { text-transform: none; text-shadow: none; }
-    .board h2 { text-transform: uppercase; letter-spacing: .2em; }
-    .zone-banner { border: 0; color: var(--krill); letter-spacing: .3em; text-transform: uppercase; }
-    button { background: #101d33; color: var(--ink); border: 0; letter-spacing: .14em; margin: 12px 8px;
-             box-shadow: 0 0 0 3px #050a14, 0 0 0 6px #4de3ff, 0 6px 0 6px #123048, 0 0 26px #4de3ff4d; }
-    button:hover { box-shadow: 0 0 0 3px #050a14, 0 0 0 6px #ff5d8f, 0 6px 0 6px #123048, 0 0 34px #ff5d8f8c; }
-    button:active { transform: translateY(3px); }
-    button.small { background: #102239; border: 2px solid #2a4564; color: var(--line); box-shadow: none; letter-spacing: .06em; margin: 4px 4px 0 0; }
-    button.small:hover { border-color: var(--line); box-shadow: none; }
-    .toolbar button.small { margin: 0; }
-    button.small[aria-pressed="true"] { background: var(--line); color: #050a14; }
-    input { background: #091423f2; border: 2px solid #4de3ff77; box-shadow: 0 4px 0 #123048; }
-    input:focus { border-color: #4de3ff; }
-    .timer-num { color: #4de3ff; }
-    .timer-bar { height: 8px; border: 0; background: #102239; }
-    .timer-fill { background: #4de3ff; }
-    .timer-fill.urgent { background: #ff5d8f; }
-    .diver .water, .result { border-color: #2a4564; }
-
-    /* ---------- Animations from OpenKrillion (MIT) ---------- */
-    .flash, .danger-glow, .falling-answer, .tier-ladder, #landing { position: fixed; }
-    .flash, .danger-glow { inset: 0; pointer-events: none; opacity: 0; }
-    .flash { z-index: 24; }
-    .flash.on { animation: flash .6s ease-out; }
-    @keyframes flash { 0% { opacity: .5 } 100% { opacity: 0 } }
-    .danger-glow { z-index: 25; box-shadow: inset 0 0 90px 18px #ff5d8f99; }
-    body.timer-hot .danger-glow { animation: danger-throb .8s ease-in-out infinite; }
-    @keyframes danger-throb { 0%, 100% { opacity: .15 } 50% { opacity: .85 } }
-    .shake { animation: shake .35s steps(4, end); }
-    @keyframes shake { 20% { translate: -4px 2px } 40% { translate: 4px -2px } 60% { translate: -3px 0 } 80% { translate: 2px 1px } }
-    body.cinematic .wrapper { visibility: hidden; }
-    body.cinematic #mascot { z-index: 8; }
-    .falling-answer { z-index: 15; transform: translate(-50%, -50%); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      max-width: calc(100vw - 70px); font-size: 24px; text-transform: uppercase; padding: 8px 16px 6px; background: #101d33f2;
-      box-shadow: 0 0 0 3px var(--chip), 0 0 26px var(--chip); text-shadow: 0 0 10px var(--chip); animation: gold-chip 1s ease-in-out infinite; }
-    .falling-answer::after { content: '▼'; margin-left: 9px; font-size: 18px; opacity: .8; }
-    @keyframes gold-chip { 50% { box-shadow: 0 0 0 3px #ffe9a8, 0 0 60px #ffd166 } }
-    .tier-ladder { inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
-    .tier-line { position: absolute; left: 16px; right: 16px; max-width: 600px; margin: auto; padding-top: 5px; font-size: 14px;
-      letter-spacing: .18em; text-transform: uppercase; color: var(--line-color); opacity: .5;
-      border-top: 1px dashed color-mix(in srgb, var(--line-color) 50%, transparent); }
-    .tier-line .icon { width: 20px; height: 20px; vertical-align: middle; margin-right: 6px; }
-    .tier-line.active { opacity: 1; text-shadow: 0 0 12px var(--line-color); animation: line-pass .5s ease-out; }
-    @keyframes line-pass { from { filter: brightness(3) } to { filter: brightness(1) } }
-    #landing { left: 10px; right: 10px; max-width: 480px; margin: auto; z-index: 20; text-align: center;
-      animation: landing-arrive .8s cubic-bezier(.2, 1.7, .4, 1) backwards; }
-    @keyframes landing-arrive { from { opacity: 0; transform: scale(.5) } }
-    #landing .icon { width: 72px; height: 72px; animation: icon-float 2s ease-in-out infinite; }
-    @keyframes icon-float { 50% { transform: translateY(-8px) } }
-    #landing .name { font-size: clamp(28px, 8.5vw, 44px); letter-spacing: .12em; text-transform: uppercase; color: var(--tier);
-      text-shadow: 0 0 22px var(--tier), 0 3px #0009; }
-    #landing .answer { font-size: 22px; }
-    #landing .quip { color: var(--dim); }
-    .falling-answer[hidden], .tier-ladder[hidden], #landing[hidden] { display: none; }
-    #mascot.poked img { animation: krill-roll .9s ease-in-out; }
-    @keyframes krill-roll { to { rotate: 360deg } }
-    #mascot.celebrate img { animation: krill-loop 1.2s ease-in-out; }
-    @keyframes krill-loop { 30% { transform: rotate(-140deg) translateY(-36px) scale(1.15) } 60% { transform: rotate(-280deg) translateY(-16px) scale(1.2) } 100% { transform: rotate(-360deg) } }
-    #mascot { pointer-events: none; }
-    #mainPanel h2 { animation: question-arrive .5s ease-out; }
-    @keyframes question-arrive { from { opacity: 0; transform: translateY(46px) scale(.92) } }
-    #mainPanel button:not(.small) { animation: button-bob 1.9s ease-in-out infinite; }
-    @keyframes button-bob { 50% { transform: translateY(4px) } }
-    .mascot { cursor: pointer; }
-    .mascot.poked img { animation: krill-roll .9s ease-in-out; }
-    .copy-box { width: 100%; min-height: 9em; font: inherit; }
-    body.calm .danger-glow, body.calm .flash { display: none; }
-  </style>
-</head>
-<body>
-  <canvas id="ocean" aria-hidden="true"></canvas>
-  <div class="vignette" aria-hidden="true"></div>
-  <div id="mascot" aria-hidden="true"></div>
-  <div class="flash"></div>
-  <div class="danger-glow"></div>
-  <div class="tier-ladder" id="ladder" hidden></div>
-  <div class="falling-answer" id="falling" hidden></div>
-  <div id="landing" hidden></div>
-  <div class="crt" aria-hidden="true"></div>
-
-  <div class="toolbar">
-    <button class="small" data-toggle="sound" aria-pressed="false">Sound</button>
-    <button class="small" data-toggle="contrast" aria-pressed="false">High contrast</button>
-    <button class="small" data-toggle="calm" aria-pressed="false">Low power</button>
-  </div>
-
-  <main class="wrapper" id="wrapper">
-    <section class="box" id="mainPanel">Loading ocean sensors...</section>
-    <section class="box board" id="depthPanel" hidden></section>
-  </main>
-
-  <script type="module">
-    import { Ocean } from './ocean.mjs';
-    import { Sound } from './sound.mjs';
-    import { DROP_MS, easeInOut } from './presentation.mjs';
-
-    let sessionKey = null;
-    try { sessionKey = localStorage.getItem('dive-key'); } catch (e) {}
-    // Sent on every connection, including automatic reconnects.
-    let hostKey = null;
-    try { hostKey = localStorage.getItem('dive-host'); } catch (e) {}
-    const hostPage = new URLSearchParams(location.search).get('host') === '1';
-    // The host screen never takes over a player saved in the same browser.
-    const socket = io({ auth: (send) => send(hostPage ? { hostKey } : { key: sessionKey }) });
-    let hostOk = false;
-    let myId = null;
-    const isHost = hostPage;
-    const main = document.getElementById('mainPanel');
-    const board = document.getElementById('depthPanel');
-    if (isHost) document.getElementById('wrapper').classList.add('host-mode');
-
-    let joined = false;
-    let submitted = false;
-    let checking = false; // waiting for the server to judge an answer
-    let state = null;
-    let viewKey = '';
-    const shownMeters = {};
-
-    const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-
-    /* ---------- Settings ---------- */
-    const settings = {
-      sound: true,
-      contrast: false,
-      calm: matchMedia('(prefers-reduced-motion: reduce)').matches
-    };
-    try { Object.assign(settings, JSON.parse(localStorage.getItem('dive-settings'))); } catch (e) {}
-
-    function applySettings() {
-      document.body.classList.toggle('contrast', settings.contrast);
-      document.body.classList.toggle('calm', settings.calm);
-      document.querySelectorAll('[data-toggle]').forEach((b) =>
-        b.setAttribute('aria-pressed', settings[b.dataset.toggle]));
-    }
-
-    /* ---------- Sound (OpenKrillion) ---------- */
-    const sound = new Sound();
-    const unlockAudio = () => sound.init();
-    addEventListener('pointerdown', unlockAudio);
-    addEventListener('keydown', unlockAudio);
-    const CUE_FOR = { common: 'plankton', schooler: 'schooler', rare: 'rare', deep: 'deepcut', krillion: 'krillion', miss: 'miss' };
-
-    /* ---------- Ocean scene (OpenKrillion) ---------- */
-    const mascot = document.getElementById('mascot');
-    const scene = new Ocean(document.getElementById('ocean'), mascot);
-
-    // Sky and boat before the game; afterwards the camera follows the dive.
-    function updateScene() {
-      if (cinematic) return;
-      scene.lowPower = settings.calm;
-      scene.reduced = settings.calm;
-      if (!state || state.phase === 'LOBBY' || (!isHost && !joined)) {
-        if (scene.phase !== 'intro') scene.setPhase('intro');
-        return;
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HOO HAA KRILLION</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+      :root {
+        --ink: #e8fbff;
+        --dim: #8ecae6;
+        --panel: rgba(3, 16, 32, 0.9);
+        --line: #4cc9f0;
+        --shadow: #01060d;
+        --krill: #ff6b6b;
+        --gold: #ffd166;
+        --mint: #06d6a0;
+        --violet: #c77dff;
       }
-      const me = state.players.find((p) => p.id === myId);
-      const depth = 10 * (isHost || !me ? Math.max(0, ...state.players.map((p) => p.score)) : me.score);
-      if (scene.phase !== 'deep') scene.setPhase('deep');
-      if (scene.target !== depth || scene.cameraTarget !== depth + 60) {
-        scene.depth = scene.target = depth;
-        scene.moveCamera(depth + 60);
+      body.contrast {
+        --ink: #fff;
+        --dim: #fff;
+        --panel: #000;
+        --line: #fff;
       }
-    }
 
-    /* ---------- Depth helpers ---------- */
-    // 1 point = 10 m
-    const ZONES = [
-      { from: 0,    name: 'Sunlight' },
-      { from: 200,  name: 'Twilight' },
-      { from: 1000, name: 'Midnight' },
-      { from: 4000, name: 'Abyssal' },
-      { from: 6000, name: 'Hadal' }
-    ];
-    const TIERS = [
-      { name: 'Plankton', points: 10 },
-      { name: 'Schooler', points: 30 },
-      { name: 'Rare', points: 60 },
-      { name: 'Deep Cut', points: 85 },
-      { name: 'One in a Krillion', points: 100 }
-    ];
+      * {
+        box-sizing: border-box;
+      }
 
-    const zoneName = (m) => `${ZONES.findLast((z) => m >= z.from).name} zone`;
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "VT323", monospace;
+        font-size: 1.3rem;
+        line-height: 1.3;
+        color: var(--ink);
+        background: var(--shadow);
+        overflow-x: hidden;
+      }
 
-    function tierClass(tier = '') {
-      const t = String(tier).toLowerCase();
-      // A host award takes the colour of the tier with the same points.
-      const bonus = t.match(/bonus \(\+(\d+)/);
-      if (bonus) return tierClass(TIERS.find((x) => x.points === Number(bonus[1]))?.name);
-      if (t.includes('krillion')) return 'krillion';
-      if (t.includes('deep')) return 'deep';
-      if (t.includes('rare')) return 'rare';
-      if (t.includes('schooler')) return 'schooler';
-      if (t.includes('plankton')) return 'common';
-      return 'miss';
-    }
+      #ocean {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+        z-index: -1;
+      }
 
-    const shrimp = (gold) => `<img class="shrimp" src="/assets/krill${gold ? '-gold' : ''}.svg" alt="">`;
-    const SHRIMP = shrimp(false);
-    // A One in a Krillion answer turns that diver's krill gold for the rest of the game.
-    const isGold = (p, history = p?.history) => !!history?.includes(100);
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 10px 12px 0;
+      }
 
-    const ICONS = { common: 'plankton', schooler: 'schooler', rare: 'rare', deep: 'deepcut', krillion: 'krill' };
-    const sprite = (kind) => ICONS[kind]
-      ? `<img class="icon" src="/assets/${ICONS[kind]}.svg" alt="">`
-      : '<span aria-hidden="true">⬛</span>';
+      .wrapper {
+        max-width: 1050px;
+        margin: 0 auto;
+        padding: 16px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+      .wrapper.host-mode {
+        max-width: 1280px;
+      }
 
-    function animateMeters(players) {
-      players.forEach((p) => {
-        const target = chartScore(p) * 10;
-        const start = shownMeters[p.id];
-        if (start === undefined || settings.calm) {
-          shownMeters[p.id] = target;
-          paintMeters(p.id);
+      .box {
+        background: var(--panel);
+        border: 4px solid var(--line);
+        box-shadow:
+          0 0 0 4px var(--shadow),
+          8px 8px 0 4px rgba(0, 0, 0, 0.45);
+        padding: 22px;
+        text-align: center;
+        overflow-wrap: anywhere;
+      }
+
+      h1,
+      h2 {
+        font-weight: 400;
+        text-transform: uppercase;
+        text-shadow: 3px 3px 0 var(--shadow);
+        margin: 10px 0;
+        line-height: 1.1;
+      }
+      h1 {
+        font-size: 3rem;
+        color: var(--krill);
+      }
+      h2 {
+        font-size: 2rem;
+      }
+
+      .zone-banner {
+        display: inline-block;
+        border: 2px solid var(--line);
+        color: var(--line);
+        padding: 2px 12px;
+      }
+
+      input {
+        width: 100%;
+        max-width: 420px;
+        padding: 10px;
+        font:
+          1.5rem "VT323",
+          monospace;
+        text-align: center;
+        background: #031525;
+        color: #fff;
+        border: 3px solid var(--line);
+        margin: 10px 0;
+      }
+      input:focus {
+        outline: none;
+        border-color: var(--gold);
+      }
+
+      button {
+        font:
+          1.35rem "VT323",
+          monospace;
+        text-transform: uppercase;
+        padding: 8px 18px;
+        background: var(--krill);
+        color: #14020a;
+        border: 3px solid #fff;
+        box-shadow: 0 4px 0 #7d1f22;
+        cursor: pointer;
+        margin: 6px 4px;
+      }
+      button:active {
+        transform: translateY(4px);
+        box-shadow: none;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 3px;
+      }
+
+      button.small {
+        font-size: 1rem;
+        padding: 3px 10px;
+        margin: 4px 4px 0 0;
+        background: #12395f;
+        color: #fff;
+        border-width: 2px;
+        box-shadow: none;
+      }
+      .toolbar button.small {
+        margin: 0;
+      }
+      button.small[aria-pressed="true"] {
+        background: var(--mint);
+        color: #02140f;
+      }
+
+      .retry {
+        color: var(--krill);
+        min-height: 1.3em;
+        margin: 4px 0;
+      }
+      .retry.suggest {
+        color: #8fd8ff;
+      }
+
+      .timer-num {
+        font-size: 3rem;
+        color: var(--gold);
+      }
+      .timer-bar {
+        height: 18px;
+        max-width: 460px;
+        margin: 0 auto 10px;
+        background: var(--shadow);
+        border: 3px solid #fff;
+      }
+      .timer-fill {
+        height: 100%;
+        background: var(--mint);
+        transition: width 1s steps(8);
+      }
+      .timer-fill.urgent {
+        background: var(--krill);
+      }
+
+      .board {
+        text-align: left;
+      }
+      .board h2 {
+        color: var(--line);
+        font-size: 1.6rem;
+      }
+
+      .chart {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 6px;
+      }
+      .water,
+      .axis {
+        position: relative;
+        height: 420px;
+        margin-bottom: 8px;
+      }
+      .axis {
+        width: 80px;
+        flex: none;
+        color: var(--dim);
+        font-size: 1rem;
+        white-space: nowrap;
+      }
+      .axis span {
+        position: absolute;
+        right: 0;
+        transform: translateY(-50%);
+      }
+      .axis .zone-name {
+        color: var(--line);
+        text-transform: uppercase;
+      }
+      .diver {
+        flex: 1 0 118px;
+        min-width: 0;
+        text-align: center;
+      }
+      .diver .tier {
+        font-size: 1.05rem;
+        padding: 2px 5px;
+        gap: 4px;
+        overflow-wrap: normal;
+      }
+      .water {
+        margin-top: 0;
+        border: 2px solid var(--line);
+        overflow: hidden;
+        background: linear-gradient(
+          180deg,
+          #1f7ab5 0%,
+          #0f4c75 20%,
+          #07223b 55%,
+          #01060d 100%
+        );
+      }
+      body.contrast .water {
+        background: #000;
+      }
+      .zone-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 2px dashed rgba(255, 255, 255, 0.25);
+      }
+      .trail {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        border-left: 3px dotted var(--line);
+      }
+      .marker {
+        position: absolute;
+        left: 50%;
+        width: 48px;
+        height: 44px;
+        margin-left: -24px;
+        color: var(--krill);
+      }
+      .marker img {
+        width: 100%;
+        height: 100%;
+        shape-rendering: crispEdges;
+      }
+      .diver.leader .water {
+        border-color: var(--gold);
+        box-shadow: inset 0 0 18px rgba(255, 209, 102, 0.45);
+      }
+      .diver.leader .marker {
+        color: var(--gold);
+      }
+      /* OpenKrillion dive chart */
+      .chart {
+        gap: 0;
+        padding: 0 6px;
+        border-left: 1px solid #3d536a;
+      }
+      .water,
+      body.contrast .water {
+        border: 0;
+        border-top: 1px solid #3d536a;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent 0 35px,
+          #7d93b813 35px 36px
+        );
+      }
+      .diver.leader .water {
+        border-color: #ffd166;
+        box-shadow: none;
+      }
+      .zone-line {
+        border-top: 1px solid #7d93b826;
+      }
+      .trail {
+        border-left: 1px solid var(--dot, #43556b);
+        opacity: 0.6;
+      }
+      .marker {
+        width: 32px;
+        height: 32px;
+        margin-left: -16px;
+        display: grid;
+        place-items: center;
+      }
+      .marker img,
+      .marker .icon {
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+      }
+      .diver.me .name {
+        text-decoration: underline;
+        color: var(--mint);
+      }
+      .diver.plunge .marker {
+        animation: plunge 0.7s steps(7);
+      }
+      @keyframes plunge {
+        0% {
+          transform: translateY(-22px);
+        }
+        60% {
+          transform: translateY(6px);
+        }
+        100% {
+          transform: translateY(0);
+        }
+      }
+      .meters {
+        color: var(--gold);
+        font-size: 1.6rem;
+      }
+      .zone {
+        color: var(--dim);
+        font-size: 1rem;
+      }
+
+      .tier {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 2px 8px;
+        border: 2px solid currentColor;
+        text-transform: uppercase;
+      }
+      .tier .icon {
+        width: 24px;
+        height: 24px;
+      }
+      .krillion {
+        color: #ffd166;
+      }
+      .deep {
+        color: #9d7bff;
+      }
+      .rare {
+        color: #ff5252;
+      }
+      .common {
+        color: #8fa3c4;
+      }
+      .schooler {
+        color: #4de3ff;
+      }
+      .miss {
+        color: #ffffff;
+        border-style: dashed !important;
+      }
+      .gain {
+        color: var(--mint);
+      }
+
+      /* Finger-sized tap targets on touch screens */
+      @media (pointer: coarse) {
+        button,
+        button.small {
+          min-width: 44px;
+          min-height: 44px;
+        }
+      }
+
+      /* ---------- Round result cards ---------- */
+      .reveals {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px;
+        margin-top: 14px;
+      }
+      .result {
+        flex: 0 1 290px;
+        min-width: 0;
+        border: 2px solid var(--line);
+        padding: 8px;
+      }
+      .shaft {
+        position: relative;
+        height: 300px;
+        margin: 6px 0;
+        overflow: hidden;
+        background: #050a14;
+        border: 0;
+      }
+      .rung {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 1px dashed var(--line);
+        color: var(--line);
+        font-size: 0.9rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        text-align: left;
+        opacity: 0.45;
+      }
+      .rung span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .rung .icon {
+        width: 16px;
+        height: 16px;
+      }
+      .rung.active {
+        opacity: 1;
+        text-shadow: 0 0 12px var(--line);
+      }
+      .live {
+        color: var(--gold);
+      }
+      .sinker {
+        position: absolute;
+        left: 50%;
+        width: 48px;
+        height: 48px;
+        margin-left: 20px;
+      }
+      .sinker img {
+        width: 100%;
+        height: 100%;
+      }
+      .dive-count {
+        font-size: 2.4rem;
+        color: var(--gold);
+      }
+      .verdict {
+        visibility: hidden;
+      }
+      .landed .verdict {
+        visibility: visible;
+        animation: stamp 0.35s steps(5);
+      }
+      @keyframes stamp {
+        from {
+          transform: scale(1.8);
+          opacity: 0;
+        }
+      }
+      .points {
+        font-size: 2rem;
+        color: var(--mint);
+      }
+
+      .mascot {
+        width: 96px;
+        margin: 10px auto 0;
+      }
+      .mascot img {
+        display: block;
+        width: 100%;
+      }
+
+      /* ---------- Big groups on the host screen (7 or more players) ---------- */
+      body.crowd .wrapper {
+        max-width: min(1800px, 100%);
+      }
+      body.crowd .reveals {
+        gap: 10px;
+      }
+      body.crowd .result {
+        flex: 0 0 calc((100% - 60px) / 7);
+        min-width: 150px;
+        font-size: 1.1rem;
+        line-height: 1.15;
+        overflow-wrap: anywhere;
+      }
+      body.crowd .shaft {
+        height: 130px;
+      }
+      body.crowd .rung {
+        font-size: 0;
+      }
+      body.crowd .rung .icon {
+        width: 12px;
+        height: 12px;
+      }
+      body.crowd .sinker {
+        width: 28px;
+        height: 28px;
+        margin: 10px 0 0 4px;
+      }
+      body.crowd .result .live,
+      body.crowd .result .zone {
+        display: none;
+      }
+      body.crowd .dive-count {
+        font-size: 1.7rem;
+      }
+      body.crowd .points {
+        font-size: 1.5rem;
+      }
+      body.crowd .result .tier {
+        font-size: 1rem;
+        padding: 1px 4px;
+        gap: 4px;
+        overflow-wrap: normal;
+      }
+      body.crowd .result .tier .icon {
+        width: 16px;
+        height: 16px;
+      }
+      body.crowd .water,
+      body.crowd .axis {
+        height: 300px;
+      }
+      body.crowd .diver {
+        flex: 1 1 0;
+        min-width: 84px;
+        padding: 0 2px;
+        font-size: 1.1rem;
+        overflow-wrap: anywhere;
+      }
+      body.crowd .diver .meters {
+        font-size: 1.3rem;
+      }
+      body.crowd .diver .zone {
+        font-size: 0.9rem;
+      }
+      body.crowd .diver button.small {
+        margin: 2px;
+        padding: 2px 4px;
+      }
+      /* The cards already show each answer and tier during the reveal. */
+      body.crowd.revealing .diver .answer,
+      body.crowd.revealing .diver > .tier,
+      body.crowd.revealing .diver .gain {
+        display: none;
+      }
+
+      body.calm *,
+      body.calm *::before {
+        animation: none !important;
+        transition: none !important;
+      }
+
+      /* ---------- Theme adapted from OpenKrillion (MIT) ---------- */
+      :root {
+        --common: #8fa3c4;
+        --schooler: #4de3ff;
+        --rare: #ff5252;
+        --deep: #9d7bff;
+        --krillion: #ffd166;
+      }
+      .shrimp,
+      .icon {
+        image-rendering: pixelated;
+      }
+      @font-face {
+        font-family: VT323;
+        src: url("/assets/vt323-latin-400-normal.woff2") format("woff2");
+        font-display: swap;
+      }
+      :root {
+        --ink: #e8f1ff;
+        --dim: #7d93b8;
+        --panel: #0b182bee;
+        --line: #4de3ff;
+        --shadow: #050a14;
+        --krill: #ff5d8f;
+      }
+      body.contrast {
+        --ink: #fff;
+        --dim: #fff;
+        --panel: #000;
+        --line: #fff;
+      }
+      .crt,
+      .vignette {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      .crt {
+        z-index: 30;
+        opacity: 0.45;
+        background: repeating-linear-gradient(
+          0deg,
+          #0000002e 0 1px,
+          transparent 1px 3px
+        );
+      }
+      .vignette {
+        z-index: -1;
+        background: radial-gradient(
+          ellipse at 50% 40%,
+          transparent 50%,
+          #02040a66 100%
+        );
+      }
+      body.contrast .crt,
+      body.contrast .vignette {
+        display: none;
+      }
+      #mascot {
+        position: fixed;
+        z-index: -1;
+        width: 64px;
+        height: 64px;
+        filter: drop-shadow(0 0 10px #ff5d8f55);
+      }
+      #mascot img {
+        width: 100%;
+        height: 100%;
+      }
+      .box {
+        border: 4px solid #071222;
+        box-shadow:
+          0 5px 0 #02070d,
+          0 0 50px #4de3ff14;
+      }
+      body.contrast .box {
+        border-color: #fff;
+      }
+      h1 {
+        font-size: clamp(2.8rem, 9vw, 5rem);
+        color: var(--ink);
+        line-height: 0.95;
+        letter-spacing: 0.02em;
+        text-shadow:
+          -4px 3px #ff5d8f,
+          4px -3px #4de3ffd9,
+          0 0 30px #4de3ff59;
+        animation: glitch 7s steps(1) infinite;
+      }
+      @keyframes glitch {
+        95% {
+          transform: translateX(1px);
+        }
+        97% {
+          transform: translateX(-1px);
+        }
+      }
+      h2 {
+        text-transform: none;
+        text-shadow: none;
+      }
+      .board h2 {
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+      }
+      .zone-banner {
+        border: 0;
+        color: var(--krill);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+      }
+      button {
+        background: #101d33;
+        color: var(--ink);
+        border: 0;
+        letter-spacing: 0.14em;
+        margin: 12px 8px;
+        box-shadow:
+          0 0 0 3px #050a14,
+          0 0 0 6px #4de3ff,
+          0 6px 0 6px #123048,
+          0 0 26px #4de3ff4d;
+      }
+      button:hover {
+        box-shadow:
+          0 0 0 3px #050a14,
+          0 0 0 6px #ff5d8f,
+          0 6px 0 6px #123048,
+          0 0 34px #ff5d8f8c;
+      }
+      button:active {
+        transform: translateY(3px);
+      }
+      button.small {
+        background: #102239;
+        border: 2px solid #2a4564;
+        color: var(--line);
+        box-shadow: none;
+        letter-spacing: 0.06em;
+        margin: 4px 4px 0 0;
+      }
+      button.small:hover {
+        border-color: var(--line);
+        box-shadow: none;
+      }
+      .toolbar button.small {
+        margin: 0;
+      }
+      button.small[aria-pressed="true"] {
+        background: var(--line);
+        color: #050a14;
+      }
+      input {
+        background: #091423f2;
+        border: 2px solid #4de3ff77;
+        box-shadow: 0 4px 0 #123048;
+      }
+      input:focus {
+        border-color: #4de3ff;
+      }
+      .timer-num {
+        color: #4de3ff;
+      }
+      .timer-bar {
+        height: 8px;
+        border: 0;
+        background: #102239;
+      }
+      .timer-fill {
+        background: #4de3ff;
+      }
+      .timer-fill.urgent {
+        background: #ff5d8f;
+      }
+      .diver .water,
+      .result {
+        border-color: #2a4564;
+      }
+
+      /* ---------- Animations from OpenKrillion (MIT) ---------- */
+      .flash,
+      .danger-glow,
+      .falling-answer,
+      .tier-ladder,
+      #landing {
+        position: fixed;
+      }
+      .flash,
+      .danger-glow {
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .flash {
+        z-index: 24;
+      }
+      .flash.on {
+        animation: flash 0.6s ease-out;
+      }
+      @keyframes flash {
+        0% {
+          opacity: 0.5;
+        }
+        100% {
+          opacity: 0;
+        }
+      }
+      .danger-glow {
+        z-index: 25;
+        box-shadow: inset 0 0 90px 18px #ff5d8f99;
+      }
+      body.timer-hot .danger-glow {
+        animation: danger-throb 0.8s ease-in-out infinite;
+      }
+      @keyframes danger-throb {
+        0%,
+        100% {
+          opacity: 0.15;
+        }
+        50% {
+          opacity: 0.85;
+        }
+      }
+      .shake {
+        animation: shake 0.35s steps(4, end);
+      }
+      @keyframes shake {
+        20% {
+          translate: -4px 2px;
+        }
+        40% {
+          translate: 4px -2px;
+        }
+        60% {
+          translate: -3px 0;
+        }
+        80% {
+          translate: 2px 1px;
+        }
+      }
+      body.cinematic .wrapper {
+        visibility: hidden;
+      }
+      body.cinematic #mascot {
+        z-index: 8;
+      }
+      .falling-answer {
+        z-index: 15;
+        transform: translate(-50%, -50%);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: calc(100vw - 70px);
+        font-size: 24px;
+        text-transform: uppercase;
+        padding: 8px 16px 6px;
+        background: #101d33f2;
+        box-shadow:
+          0 0 0 3px var(--chip),
+          0 0 26px var(--chip);
+        text-shadow: 0 0 10px var(--chip);
+        animation: gold-chip 1s ease-in-out infinite;
+      }
+      .falling-answer::after {
+        content: "▼";
+        margin-left: 9px;
+        font-size: 18px;
+        opacity: 0.8;
+      }
+      @keyframes gold-chip {
+        50% {
+          box-shadow:
+            0 0 0 3px #ffe9a8,
+            0 0 60px #ffd166;
+        }
+      }
+      .tier-ladder {
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .tier-line {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        max-width: 600px;
+        margin: auto;
+        padding-top: 5px;
+        font-size: 14px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--line-color);
+        opacity: 0.5;
+        border-top: 1px dashed
+          color-mix(in srgb, var(--line-color) 50%, transparent);
+      }
+      .tier-line .icon {
+        width: 20px;
+        height: 20px;
+        vertical-align: middle;
+        margin-right: 6px;
+      }
+      .tier-line.active {
+        opacity: 1;
+        text-shadow: 0 0 12px var(--line-color);
+        animation: line-pass 0.5s ease-out;
+      }
+      @keyframes line-pass {
+        from {
+          filter: brightness(3);
+        }
+        to {
+          filter: brightness(1);
+        }
+      }
+      #landing {
+        left: 10px;
+        right: 10px;
+        max-width: 480px;
+        margin: auto;
+        z-index: 20;
+        text-align: center;
+        animation: landing-arrive 0.8s cubic-bezier(0.2, 1.7, 0.4, 1) backwards;
+      }
+      @keyframes landing-arrive {
+        from {
+          opacity: 0;
+          transform: scale(0.5);
+        }
+      }
+      #landing .icon {
+        width: 72px;
+        height: 72px;
+        animation: icon-float 2s ease-in-out infinite;
+      }
+      @keyframes icon-float {
+        50% {
+          transform: translateY(-8px);
+        }
+      }
+      #landing .name {
+        font-size: clamp(28px, 8.5vw, 44px);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--tier);
+        text-shadow:
+          0 0 22px var(--tier),
+          0 3px #0009;
+      }
+      #landing .answer {
+        font-size: 22px;
+      }
+      #landing .quip {
+        color: var(--dim);
+      }
+      .falling-answer[hidden],
+      .tier-ladder[hidden],
+      #landing[hidden] {
+        display: none;
+      }
+      #mascot.poked img {
+        animation: krill-roll 0.9s ease-in-out;
+      }
+      @keyframes krill-roll {
+        to {
+          rotate: 360deg;
+        }
+      }
+      #mascot.celebrate img {
+        animation: krill-loop 1.2s ease-in-out;
+      }
+      @keyframes krill-loop {
+        30% {
+          transform: rotate(-140deg) translateY(-36px) scale(1.15);
+        }
+        60% {
+          transform: rotate(-280deg) translateY(-16px) scale(1.2);
+        }
+        100% {
+          transform: rotate(-360deg);
+        }
+      }
+      #mascot {
+        pointer-events: none;
+      }
+      #mainPanel h2 {
+        animation: question-arrive 0.5s ease-out;
+      }
+      @keyframes question-arrive {
+        from {
+          opacity: 0;
+          transform: translateY(46px) scale(0.92);
+        }
+      }
+      #mainPanel button:not(.small) {
+        animation: button-bob 1.9s ease-in-out infinite;
+      }
+      @keyframes button-bob {
+        50% {
+          transform: translateY(4px);
+        }
+      }
+      .mascot {
+        cursor: pointer;
+      }
+      .mascot.poked img {
+        animation: krill-roll 0.9s ease-in-out;
+      }
+      .copy-box {
+        width: 100%;
+        min-height: 9em;
+        font: inherit;
+      }
+      body.calm .danger-glow,
+      body.calm .flash {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="ocean" aria-hidden="true"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <div id="mascot" aria-hidden="true"></div>
+    <div class="flash"></div>
+    <div class="danger-glow"></div>
+    <div class="tier-ladder" id="ladder" hidden></div>
+    <div class="falling-answer" id="falling" hidden></div>
+    <div id="landing" hidden></div>
+    <div class="crt" aria-hidden="true"></div>
+
+    <div class="toolbar">
+      <button class="small" data-toggle="sound" aria-pressed="false">
+        Sound
+      </button>
+      <button class="small" data-toggle="contrast" aria-pressed="false">
+        High contrast
+      </button>
+      <button class="small" data-toggle="calm" aria-pressed="false">
+        Low power
+      </button>
+    </div>
+
+    <main class="wrapper" id="wrapper">
+      <section class="box" id="mainPanel">Loading ocean sensors...</section>
+      <section class="box board" id="depthPanel" hidden></section>
+    </main>
+
+    <script type="module">
+      import { Ocean } from "./ocean.mjs";
+      import { Sound } from "./sound.mjs";
+      import { DROP_MS, easeInOut } from "./presentation.mjs";
+
+      let sessionKey = null;
+      try {
+        sessionKey = localStorage.getItem("dive-key");
+      } catch (e) {}
+      // Sent on every connection, including automatic reconnects.
+      let hostKey = null;
+      try {
+        hostKey = localStorage.getItem("dive-host");
+      } catch (e) {}
+      const hostPage = new URLSearchParams(location.search).get("host") === "1";
+      // The host screen never takes over a player saved in the same browser.
+      const socket = io({
+        auth: (send) => send(hostPage ? { hostKey } : { key: sessionKey }),
+      });
+      let hostOk = false;
+      let myId = null;
+      const isHost = hostPage;
+      const main = document.getElementById("mainPanel");
+      const board = document.getElementById("depthPanel");
+      if (isHost) document.getElementById("wrapper").classList.add("host-mode");
+
+      let joined = false;
+      let submitted = false;
+      let checking = false; // waiting for the server to judge an answer
+      let state = null;
+      let viewKey = "";
+      const shownMeters = {};
+
+      const esc = (value) =>
+        String(value ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+
+      /* ---------- Settings ---------- */
+      const settings = {
+        sound: true,
+        contrast: false,
+        calm: matchMedia("(prefers-reduced-motion: reduce)").matches,
+      };
+      try {
+        Object.assign(
+          settings,
+          JSON.parse(localStorage.getItem("dive-settings")),
+        );
+      } catch (e) {}
+
+      function applySettings() {
+        document.body.classList.toggle("contrast", settings.contrast);
+        document.body.classList.toggle("calm", settings.calm);
+        document
+          .querySelectorAll("[data-toggle]")
+          .forEach((b) =>
+            b.setAttribute("aria-pressed", settings[b.dataset.toggle]),
+          );
+      }
+
+      /* ---------- Sound (OpenKrillion) ---------- */
+      const sound = new Sound();
+      const unlockAudio = () => sound.init();
+      // Phones only allow audio from a finished tap (finger lifted), not a touch down.
+      ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(
+        (type) => addEventListener(type, unlockAudio, true),
+      );
+      addEventListener("keydown", unlockAudio);
+      const CUE_FOR = {
+        common: "plankton",
+        schooler: "schooler",
+        rare: "rare",
+        deep: "deepcut",
+        krillion: "krillion",
+        miss: "miss",
+      };
+
+      /* ---------- Ocean scene (OpenKrillion) ---------- */
+      const mascot = document.getElementById("mascot");
+      const scene = new Ocean(document.getElementById("ocean"), mascot);
+
+      // Sky and boat before the game; afterwards the camera follows the dive.
+      function updateScene() {
+        if (cinematic) return;
+        scene.lowPower = settings.calm;
+        scene.reduced = settings.calm;
+        if (!state || state.phase === "LOBBY" || (!isHost && !joined)) {
+          if (scene.phase !== "intro") scene.setPhase("intro");
           return;
         }
-        if (start === target) return;
-        const began = performance.now();
-        (function step(now) {
-          const t = Math.max(0, Math.min((now - began) / 900, 1));
-          shownMeters[p.id] = Math.round(start + (target - start) * (1 - Math.pow(1 - t, 3)));
-          paintMeters(p.id);
-          if (t < 1) requestAnimationFrame(step);
-        })(began);
-      });
-    }
-
-    // The standings screens show every round so far; other screens, this round.
-    const atStandings = () => ['ROUND_OVER', 'FINISHED'].includes(state?.phase);
-    const chartScore = (p) => p.score + (atStandings() ? p.banked || 0 : 0);
-
-    // 7,000 m is the Classic maximum; go deeper only if someone passes it.
-    function chartMax() {
-      return Math.max(7000, ...(state?.players || []).map((p) => chartScore(p) * 10));
-    }
-
-    // Each zone gets an equal slice of the chart, so the shallow ones stay readable.
-    function depthFraction(m) {
-      const i = ZONES.findLastIndex((z) => m >= z.from);
-      const end = ZONES[i + 1]?.from ?? chartMax();
-      return (i + Math.min((m - ZONES[i].from) / (end - ZONES[i].from), 1)) / ZONES.length;
-    }
-
-    // Marker centre stays inside the column: 16px in from the top and bottom.
-    const depthTop = (m) => `calc(16px + (100% - 32px) * ${depthFraction(m)})`;
-
-    function paintMeters(id) {
-      const meters = shownMeters[id];
-      const label = document.getElementById(`meters-${id}`);
-      const marker = document.getElementById(`marker-${id}`);
-      const trail = document.getElementById(`trail-${id}`);
-      if (label) label.textContent = `${meters.toLocaleString()}m`;
-      if (marker) marker.style.top = `calc(${depthTop(meters)} - 16px)`;
-      if (trail) trail.style.height = depthTop(meters);
-    }
-
-    /* ---------- Rendering ---------- */
-    function renderBoard(justRevealed) {
-      const showRound = ['REVEAL', 'ROUND_OVER', 'FINISHED'].includes(state.phase);
-      board.hidden = !(isHost || showRound);
-      document.body.classList.toggle('crowd', isHost && state.players.length > 6);
-      document.body.classList.toggle('revealing', state.phase === 'REVEAL');
-      if (board.hidden) return;
-
-      if (!state.players.length) {
-        board.innerHTML = '<h2>Live dive depths</h2><p>Waiting for divers to jump in...</p>';
-        return;
+        const me = state.players.find((p) => p.id === myId);
+        const depth =
+          10 *
+          (isHost || !me
+            ? Math.max(0, ...state.players.map((p) => p.score))
+            : me.score);
+        if (scene.phase !== "deep") scene.setPhase("deep");
+        if (scene.target !== depth || scene.cameraTarget !== depth + 60) {
+          scene.depth = scene.target = depth;
+          scene.moveCamera(depth + 60);
+        }
       }
 
-      const lines = ZONES.slice(1).map((z) =>
-        `<div class="zone-line" style="top:${depthTop(z.from)}"></div>`).join('');
-      const depths = [...ZONES.map((z) => z.from), chartMax()].map((m) =>
-        `<span style="top:${m ? depthTop(m) : '8px'}">${m.toLocaleString()}m</span>`).join('');
-      const names = ZONES.map((z, i) =>
-        `<span class="zone-name" style="top:calc(16px + (100% - 32px) * ${(i + 0.5) / ZONES.length})">${z.name}</span>`).join('');
-      const labels = depths + names;
+      /* ---------- Depth helpers ---------- */
+      // 1 point = 10 m
+      const ZONES = [
+        { from: 0, name: "Sunlight" },
+        { from: 200, name: "Twilight" },
+        { from: 1000, name: "Midnight" },
+        { from: 4000, name: "Abyssal" },
+        { from: 6000, name: "Hadal" },
+      ];
+      const TIERS = [
+        { name: "Plankton", points: 10 },
+        { name: "Schooler", points: 30 },
+        { name: "Rare", points: 60 },
+        { name: "Deep Cut", points: 85 },
+        { name: "One in a Krillion", points: 100 },
+      ];
 
-      const ranked = [...state.players].sort((a, b) => chartScore(b) - chartScore(a));
-      const columns = ranked.map((p) => {
-        const meters = shownMeters[p.id] ?? chartScore(p) * 10;
-        const gain = (p.lastPoints || 0) * 10;
-        const kind = tierClass(p.lastTier);
-        const id = esc(p.id);
-        const classes = ['diver',
-          chartScore(p) > 0 && chartScore(p) === chartScore(ranked[0]) ? 'leader' : '',
-          p.id === myId ? 'me' : '',
-          justRevealed && gain > 0 ? 'plunge' : ''].join(' ');
+      const zoneName = (m) => `${ZONES.findLast((z) => m >= z.from).name} zone`;
 
-        return `
+      function tierClass(tier = "") {
+        const t = String(tier).toLowerCase();
+        // A host award takes the colour of the tier with the same points.
+        const bonus = t.match(/bonus \(\+(\d+)/);
+        if (bonus)
+          return tierClass(
+            TIERS.find((x) => x.points === Number(bonus[1]))?.name,
+          );
+        if (t.includes("krillion")) return "krillion";
+        if (t.includes("deep")) return "deep";
+        if (t.includes("rare")) return "rare";
+        if (t.includes("schooler")) return "schooler";
+        if (t.includes("plankton")) return "common";
+        return "miss";
+      }
+
+      const shrimp = (gold) =>
+        `<img class="shrimp" src="/assets/krill${gold ? "-gold" : ""}.svg" alt="">`;
+      const SHRIMP = shrimp(false);
+      // A One in a Krillion answer turns that diver's krill gold for the rest of the game.
+      const isGold = (p, history = p?.history) => !!history?.includes(100);
+
+      const ICONS = {
+        common: "plankton",
+        schooler: "schooler",
+        rare: "rare",
+        deep: "deepcut",
+        krillion: "krill",
+      };
+      const sprite = (kind) =>
+        ICONS[kind]
+          ? `<img class="icon" src="/assets/${ICONS[kind]}.svg" alt="">`
+          : '<span aria-hidden="true">⬛</span>';
+
+      function animateMeters(players) {
+        players.forEach((p) => {
+          const target = chartScore(p) * 10;
+          const start = shownMeters[p.id];
+          if (start === undefined || settings.calm) {
+            shownMeters[p.id] = target;
+            paintMeters(p.id);
+            return;
+          }
+          if (start === target) return;
+          const began = performance.now();
+          (function step(now) {
+            const t = Math.max(0, Math.min((now - began) / 900, 1));
+            shownMeters[p.id] = Math.round(
+              start + (target - start) * (1 - Math.pow(1 - t, 3)),
+            );
+            paintMeters(p.id);
+            if (t < 1) requestAnimationFrame(step);
+          })(began);
+        });
+      }
+
+      // The standings screens show every round so far; other screens, this round.
+      const atStandings = () =>
+        ["ROUND_OVER", "FINISHED"].includes(state?.phase);
+      const chartScore = (p) => p.score + (atStandings() ? p.banked || 0 : 0);
+
+      // 7,000 m is the Classic maximum; go deeper only if someone passes it.
+      function chartMax() {
+        return Math.max(
+          7000,
+          ...(state?.players || []).map((p) => chartScore(p) * 10),
+        );
+      }
+
+      // Each zone gets an equal slice of the chart, so the shallow ones stay readable.
+      function depthFraction(m) {
+        const i = ZONES.findLastIndex((z) => m >= z.from);
+        const end = ZONES[i + 1]?.from ?? chartMax();
+        return (
+          (i + Math.min((m - ZONES[i].from) / (end - ZONES[i].from), 1)) /
+          ZONES.length
+        );
+      }
+
+      // Marker centre stays inside the column: 16px in from the top and bottom.
+      const depthTop = (m) =>
+        `calc(16px + (100% - 32px) * ${depthFraction(m)})`;
+
+      function paintMeters(id) {
+        const meters = shownMeters[id];
+        const label = document.getElementById(`meters-${id}`);
+        const marker = document.getElementById(`marker-${id}`);
+        const trail = document.getElementById(`trail-${id}`);
+        if (label) label.textContent = `${meters.toLocaleString()}m`;
+        if (marker) marker.style.top = `calc(${depthTop(meters)} - 16px)`;
+        if (trail) trail.style.height = depthTop(meters);
+      }
+
+      /* ---------- Rendering ---------- */
+      function renderBoard(justRevealed) {
+        const showRound = ["REVEAL", "ROUND_OVER", "FINISHED"].includes(
+          state.phase,
+        );
+        board.hidden = !(isHost || showRound);
+        document.body.classList.toggle(
+          "crowd",
+          isHost && state.players.length > 6,
+        );
+        document.body.classList.toggle("revealing", state.phase === "REVEAL");
+        if (board.hidden) return;
+
+        if (!state.players.length) {
+          board.innerHTML =
+            "<h2>Live dive depths</h2><p>Waiting for divers to jump in...</p>";
+          return;
+        }
+
+        const lines = ZONES.slice(1)
+          .map(
+            (z) =>
+              `<div class="zone-line" style="top:${depthTop(z.from)}"></div>`,
+          )
+          .join("");
+        const depths = [...ZONES.map((z) => z.from), chartMax()]
+          .map(
+            (m) =>
+              `<span style="top:${m ? depthTop(m) : "8px"}">${m.toLocaleString()}m</span>`,
+          )
+          .join("");
+        const names = ZONES.map(
+          (z, i) =>
+            `<span class="zone-name" style="top:calc(16px + (100% - 32px) * ${(i + 0.5) / ZONES.length})">${z.name}</span>`,
+        ).join("");
+        const labels = depths + names;
+
+        const ranked = [...state.players].sort(
+          (a, b) => chartScore(b) - chartScore(a),
+        );
+        const columns = ranked
+          .map((p) => {
+            const meters = shownMeters[p.id] ?? chartScore(p) * 10;
+            const gain = (p.lastPoints || 0) * 10;
+            const kind = tierClass(p.lastTier);
+            const id = esc(p.id);
+            const classes = [
+              "diver",
+              chartScore(p) > 0 && chartScore(p) === chartScore(ranked[0])
+                ? "leader"
+                : "",
+              p.id === myId ? "me" : "",
+              justRevealed && gain > 0 ? "plunge" : "",
+            ].join(" ");
+
+            return `
           <div class="${classes}">
-            <div class="water" style="--dot:${showRound && ICONS[kind] ? `var(--${kind})` : '#43556b'}">
+            <div class="water" style="--dot:${showRound && ICONS[kind] ? `var(--${kind})` : "#43556b"}">
               ${lines}
               <div class="trail" id="trail-${id}" style="height:${depthTop(meters)}"></div>
-              <div class="marker" id="marker-${id}" style="top:calc(${depthTop(meters)} - 16px)">${showRound && ICONS[kind] ? (kind === 'krillion' ? shrimp(true) : sprite(kind)) : shrimp(isGold(p))}</div>
+              <div class="marker" id="marker-${id}" style="top:calc(${depthTop(meters)} - 16px)">${showRound && ICONS[kind] ? (kind === "krillion" ? shrimp(true) : sprite(kind)) : shrimp(isGold(p))}</div>
             </div>
-            <div class="name">#${1 + ranked.filter((x) => chartScore(x) > chartScore(p)).length} ${esc(p.name)}${p.online === false ? ' (away)' : ''}</div>
+            <div class="name">#${1 + ranked.filter((x) => chartScore(x) > chartScore(p)).length} ${esc(p.name)}${p.online === false ? " (away)" : ""}</div>
             <div class="meters" id="meters-${id}">${meters.toLocaleString()}m</div>
             <div class="zone">${chartScore(p)} pts · ${zoneName(chartScore(p) * 10)}</div>
-            ${showRound ? `
-              <div class="answer">"${esc(p.lastAnswer || '—')}"</div>
-              <span class="tier ${kind}">${sprite(kind)} ${esc(p.lastTier || 'No answer')}</span>
-              ${gain > 0 ? `<div class="gain">+${gain}m</div>` : ''}
-            ` : ''}
-            ${isHost && state.phase === 'REVEAL' ? `
+            ${
+              showRound
+                ? `
+              <div class="answer">"${esc(p.lastAnswer || "—")}"</div>
+              <span class="tier ${kind}">${sprite(kind)} ${esc(p.lastTier || "No answer")}</span>
+              ${gain > 0 ? `<div class="gain">+${gain}m</div>` : ""}
+            `
+                : ""
+            }
+            ${
+              isHost && state.phase === "REVEAL"
+                ? `
               <div>
-                ${TIERS.map((t) =>
-                  `<button class="small" data-override="${t.points}" data-player="${id}" title="${t.name}" aria-pressed="${p.bonus === t.points}">+${t.points}</button>`).join('')}
-              </div>` : ''}
+                ${TIERS.map(
+                  (t) =>
+                    `<button class="small" data-override="${t.points}" data-player="${id}" title="${t.name}" aria-pressed="${p.bonus === t.points}">+${t.points}</button>`,
+                ).join("")}
+              </div>`
+                : ""
+            }
           </div>`;
-      }).join('');
+          })
+          .join("");
 
-      const scrolled = board.querySelector('.chart')?.scrollLeft || 0;
-      board.innerHTML = `
+        const scrolled = board.querySelector(".chart")?.scrollLeft || 0;
+        board.innerHTML = `
         <h2>Live dive depths</h2>
         <div class="chart"><div class="axis">${labels}</div>${columns}</div>`;
 
-      // Keep the swipe position; at the reveal, bring your own diver into view.
-      const chart = board.querySelector('.chart');
-      chart.scrollLeft = scrolled;
-      const mine = chart.querySelector('.diver.me');
-      if (justRevealed && mine) {
-        const box = chart.getBoundingClientRect();
-        const me = mine.getBoundingClientRect();
-        chart.scrollLeft += me.left - box.left - (box.width - me.width) / 2;
-      }
-    }
-
-    // One card per result: the shrimp sinks, metres count up, then the tier lands.
-    // Players see their own card; the host screen shows everyone's.
-    function paintReveals() {
-      const list = document.getElementById('reveals');
-      if (!list) return;
-
-      state.players.filter((p) => isHost || p.id === myId).forEach((p) => {
-        const points = p.lastPoints || 0;
-        const signature = JSON.stringify([p.name, p.lastAnswer, p.lastTier, points, p.score]);
-        let card = document.getElementById(`result-${p.id}`);
-        if (card?.dataset.signature === signature) return; // don't replay
-        if (!card) {
-          card = document.createElement('div');
-          card.id = `result-${p.id}`;
-          list.appendChild(card);
+        // Keep the swipe position; at the reveal, bring your own diver into view.
+        const chart = board.querySelector(".chart");
+        chart.scrollLeft = scrolled;
+        const mine = chart.querySelector(".diver.me");
+        if (justRevealed && mine) {
+          const box = chart.getBoundingClientRect();
+          const me = mine.getBoundingClientRect();
+          chart.scrollLeft += me.left - box.left - (box.width - me.width) / 2;
         }
-        const kind = tierClass(p.lastTier);
-        card.dataset.signature = signature;
-        card.dataset.gold = isGold(p) ? '1' : '';
-        card.className = 'result diving';
-        card.innerHTML = `
+      }
+
+      // One card per result: the shrimp sinks, metres count up, then the tier lands.
+      // Players see their own card; the host screen shows everyone's.
+      function paintReveals() {
+        const list = document.getElementById("reveals");
+        if (!list) return;
+
+        state.players
+          .filter((p) => isHost || p.id === myId)
+          .forEach((p) => {
+            const points = p.lastPoints || 0;
+            const signature = JSON.stringify([
+              p.name,
+              p.lastAnswer,
+              p.lastTier,
+              points,
+              p.score,
+            ]);
+            let card = document.getElementById(`result-${p.id}`);
+            if (card?.dataset.signature === signature) return; // don't replay
+            if (!card) {
+              card = document.createElement("div");
+              card.id = `result-${p.id}`;
+              list.appendChild(card);
+            }
+            const kind = tierClass(p.lastTier);
+            card.dataset.signature = signature;
+            card.dataset.gold = isGold(p) ? "1" : "";
+            card.className = "result diving";
+            card.innerHTML = `
           <div>${esc(p.name)}</div>
-          <div>"${esc(p.lastAnswer || '—')}"</div>
+          <div>"${esc(p.lastAnswer || "—")}"</div>
           <div class="shaft">
-            ${TIERS.map((t, i) => `<div class="rung" data-score="${t.points}" style="--line:var(--${tierClass(t.name)});top:${ladderTop(i)}%">
-              <span>${sprite(tierClass(t.name))}${t.name} · ${t.points}</span></div>`).join('')}
+            ${TIERS.map(
+              (
+                t,
+                i,
+              ) => `<div class="rung" data-score="${t.points}" style="--line:var(--${tierClass(t.name)});top:${ladderTop(i)}%">
+              <span>${sprite(tierClass(t.name))}${t.name} · ${t.points}</span></div>`,
+            ).join("")}
             <div class="sinker">${shrimp(isGold(p, p.history?.slice(0, -1)))}</div>
           </div>
           <div class="live"></div>
           <div class="dive-count">+0m</div>
           <div class="verdict">
-            <span class="tier ${kind}">${sprite(kind)} ${esc(p.lastTier || 'No answer')}</span>
+            <span class="tier ${kind}">${sprite(kind)} ${esc(p.lastTier || "No answer")}</span>
             <div class="points">+${points} pts</div>
             <div class="zone">Now at ${(p.score * 10).toLocaleString()}m · ${zoneName(p.score * 10)}</div>
           </div>`;
-        const loudest = !isHost || points === Math.max(...state.players.map((x) => x.lastPoints || 0));
-        dive(card, points, p.score, kind, loudest);
-      });
-    }
+            const loudest =
+              !isHost ||
+              points ===
+                Math.max(...state.players.map((x) => x.lastPoints || 0));
+            dive(card, points, p.score, kind, loudest);
+          });
+      }
 
-    const ladderTop = (i) => 14 + i * 18; // % down the shaft
+      const ladderTop = (i) => 14 + i * 18; // % down the shaft
 
-    // Where the krill sits for a score: on each tier's line when it matches.
-    function ladderPosition(points) {
-      const stops = [[0, 2], ...TIERS.map((t, i) => [t.points, ladderTop(i)])];
-      const i = stops.findIndex(([score]) => score >= points);
-      if (i <= 0) return i === 0 ? stops[0][1] : stops.at(-1)[1];
-      const [a, top] = stops[i - 1], [b, bottom] = stops[i];
-      return top + (bottom - top) * ((points - a) / (b - a));
-    }
+      // Where the krill sits for a score: on each tier's line when it matches.
+      function ladderPosition(points) {
+        const stops = [
+          [0, 2],
+          ...TIERS.map((t, i) => [t.points, ladderTop(i)]),
+        ];
+        const i = stops.findIndex(([score]) => score >= points);
+        if (i <= 0) return i === 0 ? stops[0][1] : stops.at(-1)[1];
+        const [a, top] = stops[i - 1],
+          [b, bottom] = stops[i];
+        return top + (bottom - top) * ((points - a) / (b - a));
+      }
 
-    // Fall timing and sway follow OpenKrillion's plunge.
-    function dive(card, points, score, kind, audible) {
-      const krill = card.querySelector('.sinker');
-      const count = card.querySelector('.dive-count');
-      const live = card.querySelector('.live');
-      const lines = [...card.querySelectorAll('.rung')];
-      const before = Math.max(0, score - points);
-      const seen = !isHost && watchedRound === state.roundIndex;
-      const duration = settings.calm || seen || !points ? 0 : DROP_MS[CUE_FOR[kind]];
-      const began = performance.now();
+      // Fall timing and sway follow OpenKrillion's plunge.
+      function dive(card, points, score, kind, audible) {
+        const krill = card.querySelector(".sinker");
+        const count = card.querySelector(".dive-count");
+        const live = card.querySelector(".live");
+        const lines = [...card.querySelectorAll(".rung")];
+        const before = Math.max(0, score - points);
+        const seen = !isHost && watchedRound === state.roundIndex;
+        const duration =
+          settings.calm || seen || !points ? 0 : DROP_MS[CUE_FOR[kind]];
+        const began = performance.now();
 
-      (function step(now) {
-        const p = duration ? Math.max(0, Math.min((now - began) / duration, 1)) : 1;
-        const eased = kind === 'common' ? (1 - Math.cos(Math.PI * p)) / 2 : easeInOut(p);
-        const sway = !duration ? 0 : kind === 'common'
-          ? 36 * Math.sin(p * 7) * (1 - 0.25 * p)
-          : Math.sin(p * (kind === 'krillion' ? 24 : 16)) * (1 - p) * (kind === 'krillion' ? 26 : 14);
-        const travelled = points * eased;
+        (function step(now) {
+          const p = duration
+            ? Math.max(0, Math.min((now - began) / duration, 1))
+            : 1;
+          const eased =
+            kind === "common" ? (1 - Math.cos(Math.PI * p)) / 2 : easeInOut(p);
+          const sway = !duration
+            ? 0
+            : kind === "common"
+              ? 36 * Math.sin(p * 7) * (1 - 0.25 * p)
+              : Math.sin(p * (kind === "krillion" ? 24 : 16)) *
+                (1 - p) *
+                (kind === "krillion" ? 26 : 14);
+          const travelled = points * eased;
 
-        krill.style.top = `calc(${ladderPosition(travelled)}% - 24px)`;
-        krill.style.transform = `translateX(${sway}px) rotate(${sway * (kind === 'common' ? 0.55 : 0.4)}deg)`;
-        count.textContent = `+${Math.round(travelled * 10).toLocaleString()}m`;
-        const total = Math.round(before + travelled);
-        live.textContent = `${(total * 10).toLocaleString()}m · ${total} pts`;
-        lines.forEach((line) => {
-          if (line.classList.contains('active') || points === 0 || travelled < Number(line.dataset.score) - 0.5) return;
-          line.classList.add('active');
-          if (audible && duration) sound.event('tier');
-        });
+          krill.style.top = `calc(${ladderPosition(travelled)}% - 24px)`;
+          krill.style.transform = `translateX(${sway}px) rotate(${sway * (kind === "common" ? 0.55 : 0.4)}deg)`;
+          count.textContent = `+${Math.round(travelled * 10).toLocaleString()}m`;
+          const total = Math.round(before + travelled);
+          live.textContent = `${(total * 10).toLocaleString()}m · ${total} pts`;
+          lines.forEach((line) => {
+            if (
+              line.classList.contains("active") ||
+              points === 0 ||
+              travelled < Number(line.dataset.score) - 0.5
+            )
+              return;
+            line.classList.add("active");
+            if (audible && duration) sound.event("tier");
+          });
 
-        if (p < 1 && card.isConnected) return requestAnimationFrame(step);
-        card.classList.replace('diving', 'landed');
-        if (card.dataset.gold) krill.innerHTML = shrimp(true);
-      })(began);
-    }
+          if (p < 1 && card.isConnected) return requestAnimationFrame(step);
+          card.classList.replace("diving", "landed");
+          if (card.dataset.gold) krill.innerHTML = shrimp(true);
+        })(began);
+      }
 
-    const END_BUTTON = '<br><button class="small" data-action="end">End game now</button>';
+      const END_BUTTON =
+        '<br><button class="small" data-action="end">End game now</button>';
 
-    /* ---------- Full-screen plunge (adapted from OpenKrillion) ---------- */
-    const THEIR_TIER = { common: 'plankton', schooler: 'schooler', rare: 'rare', deep: 'deepcut', krillion: 'krillion' };
-    const QUIPS = {
-      common: 'The answer everyone blurts out.', schooler: 'Solid. Swims with the school.',
-      rare: 'An uncommon answer. Nice pull.', deep: 'True obscurity. Few go this deep.',
-      krillion: 'The designated gem. Trench floor.', miss: 'The clock beat you to it.'
-    };
-    const falling = document.getElementById('falling');
-    const ladder = document.getElementById('ladder');
-    const landing = document.getElementById('landing');
-    let cinematic = 0;      // id of the plunge that is playing, 0 when none
-    let cinematicCount = 0;
-    let watchedRound = -1;  // round already shown full screen
+      /* ---------- Full-screen plunge (adapted from OpenKrillion) ---------- */
+      const THEIR_TIER = {
+        common: "plankton",
+        schooler: "schooler",
+        rare: "rare",
+        deep: "deepcut",
+        krillion: "krillion",
+      };
+      const QUIPS = {
+        common: "The answer everyone blurts out.",
+        schooler: "Solid. Swims with the school.",
+        rare: "An uncommon answer. Nice pull.",
+        deep: "True obscurity. Few go this deep.",
+        krillion: "The designated gem. Trench floor.",
+        miss: "The clock beat you to it.",
+      };
+      const falling = document.getElementById("falling");
+      const ladder = document.getElementById("ladder");
+      const landing = document.getElementById("landing");
+      let cinematic = 0; // id of the plunge that is playing, 0 when none
+      let cinematicCount = 0;
+      let watchedRound = -1; // round already shown full screen
 
-    function retrigger(el, name, ms) {
-      el.classList.remove(name);
-      void el.offsetWidth;
-      el.classList.add(name);
-      setTimeout(() => el.classList.remove(name), ms);
-    }
+      function retrigger(el, name, ms) {
+        el.classList.remove(name);
+        void el.offsetWidth;
+        el.classList.add(name);
+        setTimeout(() => el.classList.remove(name), ms);
+      }
 
-    function endPlunge() {
-      if (!cinematic) return;
-      cinematic = 0;
-      document.body.classList.remove('cinematic');
-      falling.hidden = ladder.hidden = landing.hidden = true;
-      scene.fx = null;
-      scene.setPhase('deep');
-      render();
-    }
+      function endPlunge() {
+        if (!cinematic) return;
+        cinematic = 0;
+        document.body.classList.remove("cinematic");
+        falling.hidden = ladder.hidden = landing.hidden = true;
+        scene.fx = null;
+        scene.setPhase("deep");
+        render();
+      }
 
-    function startPlunge() {
-      const me = state.players.find((p) => p.id === myId);
-      if (!me || settings.calm) return false;
-      const id = cinematic = ++cinematicCount;
-      watchedRound = state.roundIndex;
-      const points = me.lastPoints || 0;
-      const kind = tierClass(me.lastTier);
-      const result = { tier: THEIR_TIER[kind] || null, score: points };
-      const from = Math.max(0, me.score - points) * 10;
-      const color = kind === 'miss' ? '#7d93b8' : `var(--${kind})`;
+      function startPlunge() {
+        const me = state.players.find((p) => p.id === myId);
+        if (!me || settings.calm) return false;
+        const id = (cinematic = ++cinematicCount);
+        watchedRound = state.roundIndex;
+        const points = me.lastPoints || 0;
+        const kind = tierClass(me.lastTier);
+        const result = { tier: THEIR_TIER[kind] || null, score: points };
+        const from = Math.max(0, me.score - points) * 10;
+        const color = kind === "miss" ? "#7d93b8" : `var(--${kind})`;
 
-      document.body.classList.add('cinematic');
-      scene.setPhase('plunge');
-      scene.roundIndex = state.roundIndex;
-      scene.depth = scene.target = from;
-      falling.hidden = !me.lastAnswer;
-      falling.textContent = me.lastAnswer || '';
-      falling.style.setProperty('--chip', color);
-      ladder.hidden = false;
-      ladder.innerHTML = !result.tier ? '' : TIERS.map((t) =>
-        `<div class="tier-line" data-score="${t.points}" style="--line-color:var(--${tierClass(t.name)})">${sprite(tierClass(t.name))}${t.name} · ${t.points}</div>`).join('');
+        document.body.classList.add("cinematic");
+        scene.setPhase("plunge");
+        scene.roundIndex = state.roundIndex;
+        scene.depth = scene.target = from;
+        falling.hidden = !me.lastAnswer;
+        falling.textContent = me.lastAnswer || "";
+        falling.style.setProperty("--chip", color);
+        ladder.hidden = false;
+        ladder.innerHTML = !result.tier
+          ? ""
+          : TIERS.map(
+              (t) =>
+                `<div class="tier-line" data-score="${t.points}" style="--line-color:var(--${tierClass(t.name)})">${sprite(tierClass(t.name))}${t.name} · ${t.points}</div>`,
+            ).join("");
 
-      const duration = DROP_MS[result.tier || 'miss'];
-      const began = performance.now();
-      if (result.tier) sound.event('sink');
-      else { sound.event('miss'); retrigger(document.body, 'shake', 500); }
+        const duration = DROP_MS[result.tier || "miss"];
+        const began = performance.now();
+        if (result.tier) sound.event("sink");
+        else {
+          sound.event("miss");
+          retrigger(document.body, "shake", 500);
+        }
 
-      (function frame(now) {
-        if (cinematic !== id) return;
-        const p = Math.max(0, Math.min((now - began) / duration, 1));
-        scene.drop(from, result, p);
-        const sway = kind === 'common' ? 36 * Math.sin(p * 7) * (1 - 0.25 * p)
-          : Math.sin(p * (kind === 'krillion' ? 24 : 16)) * (1 - p) * (kind === 'krillion' ? 26 : 14);
-        falling.style.left = `calc(50% - 24px + ${sway}px)`;
-        falling.style.top = `${scene.layout().height / 2 - 60}px`;
-        falling.style.rotate = `${sway * (kind === 'common' ? 0.55 : 0.4)}deg`;
-        const travelled = 90 + (points * 10 - 90) * easeInOut(p);
-        ladder.querySelectorAll('.tier-line:not(.active)').forEach((line) => {
-          if (travelled < line.dataset.score * 10 - 4 || line.dataset.score > points) return;
-          line.classList.add('active');
-          sound.event('tier');
-        });
-        if (p < 1) return requestAnimationFrame(frame);
-        land();
-      })(began);
+        (function frame(now) {
+          if (cinematic !== id) return;
+          const p = Math.max(0, Math.min((now - began) / duration, 1));
+          scene.drop(from, result, p);
+          const sway =
+            kind === "common"
+              ? 36 * Math.sin(p * 7) * (1 - 0.25 * p)
+              : Math.sin(p * (kind === "krillion" ? 24 : 16)) *
+                (1 - p) *
+                (kind === "krillion" ? 26 : 14);
+          falling.style.left = `calc(50% - 24px + ${sway}px)`;
+          falling.style.top = `${scene.layout().height / 2 - 60}px`;
+          falling.style.rotate = `${sway * (kind === "common" ? 0.55 : 0.4)}deg`;
+          const travelled = 90 + (points * 10 - 90) * easeInOut(p);
+          ladder.querySelectorAll(".tier-line:not(.active)").forEach((line) => {
+            if (
+              travelled < line.dataset.score * 10 - 4 ||
+              line.dataset.score > points
+            )
+              return;
+            line.classList.add("active");
+            sound.event("tier");
+          });
+          if (p < 1) return requestAnimationFrame(frame);
+          land();
+        })(began);
 
-      function land() {
-        falling.hidden = ladder.hidden = true;
-        scene.setPhase('landed');
-        scene.target = me.score * 10;
-        scene.moveCamera(me.score * 10 + 30, 500);
-        landing.style.setProperty('--tier', color);
-        landing.innerHTML = `
-          ${kind === 'krillion' ? '<div style="height:90px"></div>' : kind === 'miss' ? '' : sprite(kind)}
-          <div class="name">${esc(result.tier ? me.lastTier : 'Nothing landed')}</div>
-          <div class="answer">"${esc(me.lastAnswer || '—')}"</div>
+        function land() {
+          falling.hidden = ladder.hidden = true;
+          scene.setPhase("landed");
+          scene.target = me.score * 10;
+          scene.moveCamera(me.score * 10 + 30, 500);
+          landing.style.setProperty("--tier", color);
+          landing.innerHTML = `
+          ${kind === "krillion" ? '<div style="height:90px"></div>' : kind === "miss" ? "" : sprite(kind)}
+          <div class="name">${esc(result.tier ? me.lastTier : "Nothing landed")}</div>
+          <div class="answer">"${esc(me.lastAnswer || "—")}"</div>
           <div>+${points} PTS · sink ${(points * 10).toLocaleString()}m</div>
           <div class="quip">${QUIPS[kind]}</div>
           <button data-action="continue">Continue</button>`;
-        landing.hidden = false;
-        if (result.tier) sound.event(result.tier);
-        if (kind === 'krillion') { scene.goldLandAt = performance.now(); retrigger(mascot, 'celebrate', 1250); }
-        if (kind === 'rare') retrigger(document.body, 'shake', 500);
-        if (points >= 60) {
-          const hex = getComputedStyle(document.documentElement).getPropertyValue(`--${kind}`).trim();
-          scene.burst(hex, points === 100 ? 36 : 22);
-          document.querySelector('.flash').style.background = hex;
-          retrigger(document.querySelector('.flash'), 'on', 600);
+          landing.hidden = false;
+          if (result.tier) sound.event(result.tier);
+          if (kind === "krillion") {
+            scene.goldLandAt = performance.now();
+            retrigger(mascot, "celebrate", 1250);
+          }
+          if (kind === "rare") retrigger(document.body, "shake", 500);
+          if (points >= 60) {
+            const hex = getComputedStyle(document.documentElement)
+              .getPropertyValue(`--${kind}`)
+              .trim();
+            scene.burst(hex, points === 100 ? 36 : 22);
+            document.querySelector(".flash").style.background = hex;
+            retrigger(document.querySelector(".flash"), "on", 600);
+          }
+          setTimeout(() => {
+            if (cinematic === id) endPlunge();
+          }, 6000);
         }
-        setTimeout(() => { if (cinematic === id) endPlunge(); }, 6000);
+        return true;
       }
-      return true;
-    }
 
-    function diveLabel() {
-      const { roundIndex: i, totalRounds: n, perRound } = state;
-      const round = Math.floor(i / perRound);
-      const size = Math.min(perRound, n - round * perRound);
-      return `Round ${round + 1} of ${Math.ceil(n / perRound)} · Dive ${(i % perRound) + 1} of ${size}`;
-    }
+      function diveLabel() {
+        const { roundIndex: i, totalRounds: n, perRound } = state;
+        const round = Math.floor(i / perRound);
+        const size = Math.min(perRound, n - round * perRound);
+        return `Round ${round + 1} of ${Math.ceil(n / perRound)} · Dive ${(i % perRound) + 1} of ${size}`;
+      }
 
-    const names = (list) => list.map((p) => esc(p.name)).join(' &amp; ') || 'Diver';
+      const names = (list) =>
+        list.map((p) => esc(p.name)).join(" &amp; ") || "Diver";
 
-    function mainHtml() {
-      if (!isHost && !joined) {
-        return `
+      function mainHtml() {
+        if (!isHost && !joined) {
+          return `
           <div class="zone-banner">Custom dive edition</div>
           <div class="mascot">${SHRIMP}</div>
           <h1>Hoo Haa Krillion</h1>
@@ -868,356 +1627,435 @@
           <input id="nameInput" maxlength="18" placeholder="Your diver name" aria-label="Diver name" autocomplete="off">
           <p class="retry" id="joinMsg" role="alert"></p>
           <button data-action="join">Dive in</button>`;
-      }
+        }
 
-      if (state.phase === 'LOBBY') {
-        return `
+        if (state.phase === "LOBBY") {
+          return `
           <div class="zone-banner">Surface — 0m</div>
           <div class="mascot">${SHRIMP}</div>
           <h1>Hoo Haa Krillion</h1>
           <p>Join on your phone at:<br>${esc(location.origin)}</p>
           <p id="liveCount"></p>
-          ${isHost
-            ? '<button data-action="next">Start dive (round 1)</button>'
-            : '<p>Waiting for the boat captain to start...</p>'}`;
-      }
+          ${
+            isHost
+              ? '<button data-action="next">Start dive (round 1)</button>'
+              : "<p>Waiting for the boat captain to start...</p>"
+          }`;
+        }
 
-      if (state.phase === 'QUESTION') {
-        return `
+        if (state.phase === "QUESTION") {
+          return `
           <div class="zone-banner">${diveLabel()}</div>
           <h2>${esc(state.question.prompt)}</h2>
           <div class="timer-num" id="timerNum"></div>
           <div class="timer-bar"><div class="timer-fill" id="timerBar"></div></div>
-          ${isHost
-            ? `<p id="liveCount"></p>${END_BUTTON}`
-            : submitted
-              ? '<p>Answer locked! Bracing for the dive...</p>'
-              : `<input id="ansInput" maxlength="60" placeholder="Type rarest answer..." aria-label="Your answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          ${
+            isHost
+              ? `<p id="liveCount"></p>${END_BUTTON}`
+              : submitted
+                ? "<p>Answer locked! Bracing for the dive...</p>"
+                : `<input id="ansInput" maxlength="60" placeholder="Type rarest answer..." aria-label="Your answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
                  <p class="retry" id="retryMsg" role="alert"></p>
-                 <button data-action="answer">Lock in answer</button>`}`;
-      }
+                 <button data-action="answer">Lock in answer</button>`
+          }`;
+        }
 
-      if (state.phase === 'REVEAL') {
-        const last = state.roundIndex + 1 >= state.totalRounds;
-        const roundEnd = (state.roundIndex + 1) % state.perRound === 0;
-        return `
+        if (state.phase === "REVEAL") {
+          const last = state.roundIndex + 1 >= state.totalRounds;
+          const roundEnd = (state.roundIndex + 1) % state.perRound === 0;
+          return `
           <div class="zone-banner">${diveLabel()} results</div>
           <h2>${esc(state.question.prompt)}</h2>
-          ${isHost ? `<button data-action="next">${last ? 'Final standings' : roundEnd ? 'Round standings' : 'Next dive ➔'}</button>${END_BUTTON}` : ''}
+          ${isHost ? `<button data-action="next">${last ? "Final standings" : roundEnd ? "Round standings" : "Next dive ➔"}</button>${END_BUTTON}` : ""}
           <div class="reveals" id="reveals"></div>`;
-      }
+        }
 
-      // Totals include depth banked from earlier rounds.
-      const total = (p) => (p.banked || 0) + p.score;
-      const ranked = [...state.players].sort((a, b) => total(b) - total(a));
-      const table = ranked.map((p) =>
-        `<div>#${1 + ranked.filter((x) => total(x) > total(p)).length} ${esc(p.name)}: ${total(p).toLocaleString()} pts</div>`).join('');
-      const round = Math.floor(state.roundIndex / state.perRound) + 1;
+        // Totals include depth banked from earlier rounds.
+        const total = (p) => (p.banked || 0) + p.score;
+        const ranked = [...state.players].sort((a, b) => total(b) - total(a));
+        const table = ranked
+          .map(
+            (p) =>
+              `<div>#${1 + ranked.filter((x) => total(x) > total(p)).length} ${esc(p.name)}: ${total(p).toLocaleString()} pts</div>`,
+          )
+          .join("");
+        const round = Math.floor(state.roundIndex / state.perRound) + 1;
 
-      if (state.phase === 'ROUND_OVER') {
-        const best = state.players.filter((p) => p.score === state.players[0].score);
-        return `
+        if (state.phase === "ROUND_OVER") {
+          const best = state.players.filter(
+            (p) => p.score === state.players[0].score,
+          );
+          return `
           <div class="zone-banner">Round ${round} complete</div>
-          <h1>${names(best)} ${best.length > 1 ? 'tie' : 'takes'} the round!</h1>
+          <h1>${names(best)} ${best.length > 1 ? "tie" : "takes"} the round!</h1>
           <h2>Total so far</h2>${table}
-          ${isHost
-            ? `<button data-action="next">Start round ${round + 1}</button>${END_BUTTON}`
-            : '<p>Next round starting soon...</p>'}`;
-      }
+          ${
+            isHost
+              ? `<button data-action="next">Start round ${round + 1}</button>${END_BUTTON}`
+              : "<p>Next round starting soon...</p>"
+          }`;
+        }
 
-      const winners = ranked.filter((p) => total(p) === total(ranked[0]));
-      const winner = winners[0];
-      return `
+        const winners = ranked.filter((p) => total(p) === total(ranked[0]));
+        const winner = winners[0];
+        return `
         <div class="zone-banner">Expedition complete</div>
-        <h1>${names(winners)} ${winners.length > 1 ? 'tie!' : 'wins!'}</h1>
+        <h1>${names(winners)} ${winners.length > 1 ? "tie!" : "wins!"}</h1>
         <p>Total depth: ${(winner ? total(winner) * 10 : 0).toLocaleString()}m</p>
         ${table}
         <p><button data-action="copy">Copy result</button></p>
-        ${isHost ? '<button data-action="reset">New expedition</button>' : ''}`;
-    }
+        ${isHost ? '<button data-action="reset">New expedition</button>' : ""}`;
+      }
 
-    const emojiFor = (points) => points >= 100 ? '🌟' : points >= 85 ? '🏮' : points >= 60 ? '🦑'
-      : points >= 30 ? '🐟' : points > 0 ? '🫧' : '⬛';
+      const emojiFor = (points) =>
+        points >= 100
+          ? "🌟"
+          : points >= 85
+            ? "🏮"
+            : points >= 60
+              ? "🦑"
+              : points >= 30
+                ? "🐟"
+                : points > 0
+                  ? "🫧"
+                  : "⬛";
 
-    // A player copies their own dives; the host copies everyone's.
-    function resultText() {
-      const total = (p) => (p.banked || 0) + p.score;
-      const rank = (p) => 1 + state.players.filter((x) => total(x) > total(p)).length;
-      const dives = (p) => (p.history || []).map(emojiFor);
-      const rows = (p) => {
-        const all = dives(p), lines = [];
-        for (let i = 0; i < all.length; i += state.perRound) lines.push(all.slice(i, i + state.perRound).join(''));
-        return lines.join('\n');
-      };
-      const me = state.players.find((p) => p.id === myId);
-      const body = me && !isHost
-        ? `${me.name}: #${rank(me)} of ${state.players.length}\n${total(me).toLocaleString()} pts · ${(total(me) * 10).toLocaleString()}m\n${rows(me)}`
-        : [...state.players].sort((a, b) => total(b) - total(a))
-          .map((p) => `#${rank(p)} ${p.name}: ${total(p).toLocaleString()} pts`).join('\n');
-      return `HOO HAA KRILLION 🦐\n${body}`;
-    }
+      // A player copies their own dives; the host copies everyone's.
+      function resultText() {
+        const total = (p) => (p.banked || 0) + p.score;
+        const rank = (p) =>
+          1 + state.players.filter((x) => total(x) > total(p)).length;
+        const dives = (p) => (p.history || []).map(emojiFor);
+        const rows = (p) => {
+          const all = dives(p),
+            lines = [];
+          for (let i = 0; i < all.length; i += state.perRound)
+            lines.push(all.slice(i, i + state.perRound).join(""));
+          return lines.join("\n");
+        };
+        const me = state.players.find((p) => p.id === myId);
+        const body =
+          me && !isHost
+            ? `${me.name}: #${rank(me)} of ${state.players.length}\n${total(me).toLocaleString()} pts · ${(total(me) * 10).toLocaleString()}m\n${rows(me)}`
+            : [...state.players]
+                .sort((a, b) => total(b) - total(a))
+                .map(
+                  (p) =>
+                    `#${rank(p)} ${p.name}: ${total(p).toLocaleString()} pts`,
+                )
+                .join("\n");
+        return `HOO HAA KRILLION 🦐\n${body}`;
+      }
 
-    async function copyResult(button) {
-      const text = resultText();
-      try {
-        await navigator.clipboard.writeText(text);
-        button.textContent = 'Copied ✓';
-      } catch (e) {
-        // No clipboard access: show the text so it can be copied by hand.
-        button.textContent = 'Select and copy below';
-        let box = document.querySelector('.copy-box');
-        if (!box) {
-          box = document.createElement('textarea');
-          box.className = 'copy-box';
-          box.readOnly = true;
-          button.parentElement.after(box);
+      async function copyResult(button) {
+        const text = resultText();
+        try {
+          await navigator.clipboard.writeText(text);
+          button.textContent = "Copied ✓";
+        } catch (e) {
+          // No clipboard access: show the text so it can be copied by hand.
+          button.textContent = "Select and copy below";
+          let box = document.querySelector(".copy-box");
+          if (!box) {
+            box = document.createElement("textarea");
+            box.className = "copy-box";
+            box.readOnly = true;
+            button.parentElement.after(box);
+          }
+          box.value = text;
+          box.select();
         }
-        box.value = text;
-        box.select();
       }
-    }
 
-    function showTime(seconds) {
-      document.body.classList.toggle('timer-hot', state?.phase === 'QUESTION' && seconds > 0 && seconds <= 3);
-      const num = document.getElementById('timerNum');
-      const bar = document.getElementById('timerBar');
-      const wait = state?.phase === 'QUESTION' ? state.countdown : 0;
-      if (num) num.textContent = wait ? `Get ready… ${wait}` : `${seconds}s`;
-      const lock = document.querySelector('[data-action="answer"]');
-      if (lock) lock.disabled = wait > 0;
-      if (bar) {
-        bar.style.width = `${Math.max(0, Math.min(seconds / 25, 1)) * 100}%`;
-        bar.classList.toggle('urgent', seconds <= 5);
+      function showTime(seconds) {
+        document.body.classList.toggle(
+          "timer-hot",
+          state?.phase === "QUESTION" && seconds > 0 && seconds <= 3,
+        );
+        const num = document.getElementById("timerNum");
+        const bar = document.getElementById("timerBar");
+        const wait = state?.phase === "QUESTION" ? state.countdown : 0;
+        if (num) num.textContent = wait ? `Get ready… ${wait}` : `${seconds}s`;
+        const lock = document.querySelector('[data-action="answer"]');
+        if (lock) lock.disabled = wait > 0;
+        if (bar) {
+          bar.style.width = `${Math.max(0, Math.min(seconds / 25, 1)) * 100}%`;
+          bar.classList.toggle("urgent", seconds <= 5);
+        }
       }
-    }
 
-    // The main panel is rebuilt only when the screen changes, so another
-    // player locking in never wipes what you are typing.
-    function render(justRevealed = false) {
-      if (!state) return;
-      if (isHost && !hostOk) {
-        board.hidden = true;
-        if (viewKey !== 'locked') {
-          viewKey = 'locked';
-          main.innerHTML = `
+      // The main panel is rebuilt only when the screen changes, so another
+      // player locking in never wipes what you are typing.
+      function render(justRevealed = false) {
+        if (!state) return;
+        if (isHost && !hostOk) {
+          board.hidden = true;
+          if (viewKey !== "locked") {
+            viewKey = "locked";
+            main.innerHTML = `
             <h2>Host screen</h2>
             <input id="hostInput" type="password" placeholder="Host password" aria-label="Host password">
             <p class="retry" id="retryMsg" role="alert"></p>
             <button data-action="host">Unlock</button>`;
-        }
-        return;
-      }
-      const key = [state.phase, state.roundIndex, joined, submitted].join('|');
-      if (key !== viewKey) {
-        viewKey = key;
-        main.innerHTML = mainHtml();
-        restoreDraft();
-        document.getElementById(joined ? 'ansInput' : 'nameInput')?.focus();
-        showTime(state.timeLeft);
-      }
-
-      const count = document.getElementById('liveCount');
-      if (count) {
-        count.textContent = state.phase === 'LOBBY'
-          ? `${state.players.filter((p) => p.online !== false).length} diver(s) ready on deck`
-          : `${state.players.filter((p) => p.locked).length} / ${state.players.length} divers locked in`;
-      }
-      renderBoard(justRevealed);
-      if (!cinematic) {
-        const gold = isGold(state.players.find((p) => p.id === myId));
-        if (mascot.dataset.gold !== String(gold)) {
-          mascot.dataset.gold = String(gold);
-          mascot.innerHTML = shrimp(gold);
-        }
-      }
-      if (!cinematic) paintReveals();
-      updateScene();
-    }
-
-    /* ---------- Actions ---------- */
-    function join() {
-      const name = document.getElementById('nameInput')?.value.trim();
-      if (!name) return;
-      // Success arrives as a 'session' event; the reply only reports a problem.
-      socket.emit('join', name, (result) => {
-        const message = document.getElementById('joinMsg');
-        if (message) message.textContent = result.error;
-      });
-    }
-
-    // What's in the box is kept on this phone (for reloads) and sent to the
-    // server (which scores it if time runs out).
-    function saveDraft(text) {
-      try { localStorage.setItem('dive-draft', JSON.stringify({ round: state.roundIndex, text })); } catch (e) {}
-      socket.emit('draft', { round: state.roundIndex, text });
-    }
-
-    function restoreDraft() {
-      const input = document.getElementById('ansInput');
-      if (!input) return;
-      let draft = null;
-      try { draft = JSON.parse(localStorage.getItem('dive-draft')); } catch (e) {}
-      if (draft?.round !== state.roundIndex || !draft.text) return;
-      input.value = draft.text;
-      socket.emit('draft', draft);
-    }
-
-    function answer() {
-      const input = document.getElementById('ansInput');
-      const text = input?.value.trim();
-      if (!text || checking) return;
-      if (state.countdown > 0) {
-        document.getElementById('retryMsg').textContent = 'The clock is about to start…';
-        return;
-      }
-      checking = true;
-      const round = state.roundIndex;
-
-      socket.emit('submitAnswer', text, (result) => {
-        checking = false;
-        if (state.roundIndex !== round || state.phase !== 'QUESTION') return;
-
-        if (result.ok) {
-          submitted = true;
-          sound.event('submit');
-          render();
-        } else if (result.suggestion) {
-          // Fill in the fix; the player presses Enter again to send it.
-          input.value = result.suggestion;
-          saveDraft(input.value);
-          input.focus();
-          document.getElementById('retryMsg').classList.add('suggest');
-          document.getElementById('retryMsg').textContent =
-            `${text} → ${result.suggestion}. Press Enter to send.`;
-        } else {
-          sound.event('reject');
-          document.getElementById('retryMsg').classList.remove('suggest');
-          document.getElementById('retryMsg').textContent =
-            '"no signal" : no echo. try again';
-          input.select();
-        }
-      });
-    }
-
-    function unlockHost() {
-      const password = document.getElementById('hostInput')?.value;
-      if (!password) return;
-      socket.emit('hostLogin', password, ({ ok }) => {
-        if (!ok) {
-          document.getElementById('retryMsg').textContent = 'Wrong password.';
+          }
           return;
         }
-        hostKey = password;
-        hostOk = true;
-        try { localStorage.setItem('dive-host', password); } catch (e) {}
-        render();
-      });
-    }
+        const key = [state.phase, state.roundIndex, joined, submitted].join(
+          "|",
+        );
+        if (key !== viewKey) {
+          viewKey = key;
+          main.innerHTML = mainHtml();
+          restoreDraft();
+          document.getElementById(joined ? "ansInput" : "nameInput")?.focus();
+          showTime(state.timeLeft);
+        }
 
-    socket.on('host', (ok) => {
-      hostOk = ok;
-      render();
-    });
-
-    // Tap the krill on the home screen to make it roll.
-    document.addEventListener('click', (e) => {
-      const krill = e.target.closest('.mascot');
-      if (!krill) return;
-      retrigger(krill, 'poked', 950);
-      sound.event('blub');
-    });
-
-    document.addEventListener('click', (e) => {
-      const b = e.target.closest('button');
-      if (!b) return;
-      const { action, toggle, override, player } = b.dataset;
-      if (action === 'join') join();
-      if (action === 'host') unlockHost();
-      if (action === 'continue') endPlunge();
-      if (action === 'copy') copyResult(b);
-      if (action === 'answer') answer();
-      if (action === 'next') socket.emit('nextRound', { phase: state.phase, roundIndex: state.roundIndex });
-      if (action === 'reset') socket.emit('resetGame');
-      if (action === 'end' && confirm('End the game now and show final standings?')) socket.emit('endGame');
-      if (override) socket.emit('hostOverride', { playerId: player, points: Number(override) });
-      if (toggle) {
-        settings[toggle] = !settings[toggle];
-        try { localStorage.setItem('dive-settings', JSON.stringify(settings)); } catch (err) {}
-        applySettings();
-        sound.mute(!settings.sound);
+        const count = document.getElementById("liveCount");
+        if (count) {
+          count.textContent =
+            state.phase === "LOBBY"
+              ? `${state.players.filter((p) => p.online !== false).length} diver(s) ready on deck`
+              : `${state.players.filter((p) => p.locked).length} / ${state.players.length} divers locked in`;
+        }
+        renderBoard(justRevealed);
+        if (!cinematic) {
+          const gold = isGold(state.players.find((p) => p.id === myId));
+          if (mascot.dataset.gold !== String(gold)) {
+            mascot.dataset.gold = String(gold);
+            mascot.innerHTML = shrimp(gold);
+          }
+        }
+        if (!cinematic) paintReveals();
         updateScene();
       }
-    });
 
-    document.addEventListener('input', (e) => {
-      if (e.target.id !== 'ansInput') return;
-      saveDraft(e.target.value);
-      const box = e.target.getBoundingClientRect();
-      scene.typeAt(box.left + box.width / 2, box.top + 5);
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' || e.repeat) return;
-      if (e.target.id === 'nameInput') join();
-      if (e.target.id === 'hostInput') unlockHost();
-      if (e.target.id === 'ansInput') answer();
-    });
-
-    socket.on('session', (session) => {
-      sessionKey = session?.key ?? null;
-      myId = session?.id ?? null;
-      if (session && !joined) sound.event('blub');
-      joined = !!session;
-      try {
-        if (sessionKey) localStorage.setItem('dive-key', sessionKey);
-        else localStorage.removeItem('dive-key');
-      } catch (e) {}
-      render();
-    });
-
-    // An answer in flight when the connection drops may never get a reply.
-    socket.on('disconnect', () => { checking = false; });
-
-    socket.on('timerTick', (seconds) => {
-      if (state) state.timeLeft = seconds;
-      showTime(seconds);
-      if (seconds > 0 && seconds <= 5) sound.event('tick');
-    });
-
-    socket.on('stateUpdate', (next) => {
-      const previous = state;
-      const justRevealed = previous && previous.phase !== 'REVEAL' && next.phase === 'REVEAL';
-      if (previous && previous.roundIndex !== next.roundIndex) checking = false;
-      // The server knows whether we've locked in, even after a reload.
-      submitted = !!next.players.find((p) => p.id === myId)?.locked;
-      state = next;
-      if (next.phase !== 'REVEAL') endPlunge();
-      if (next.phase === 'LOBBY') {
-        watchedRound = -1;
-        try { localStorage.removeItem('dive-draft'); } catch (e) {}
+      /* ---------- Actions ---------- */
+      function join() {
+        const name = document.getElementById("nameInput")?.value.trim();
+        if (!name) return;
+        // Success arrives as a 'session' event; the reply only reports a problem.
+        socket.emit("join", name, (result) => {
+          const message = document.getElementById("joinMsg");
+          if (message) message.textContent = result.error;
+        });
       }
-      const playing = justRevealed && !isHost && joined && startPlunge();
-      render(justRevealed);
-      showTime(next.timeLeft);
-      animateMeters(next.players);
-      if (justRevealed && !playing) {
-        sound.event('sink');
-        // Play the best tier on screen once the last diver has landed.
-        const mine = next.players.filter((p) => isHost || p.id === myId);
-        const best = mine.reduce((a, b) => ((b.lastPoints || 0) > (a?.lastPoints || 0) ? b : a), mine[0]);
-        const points = best?.lastPoints || 0;
-        setTimeout(() => sound.event(CUE_FOR[tierClass(best?.lastTier)]),
-          settings.calm || !points ? 900 : DROP_MS[CUE_FOR[tierClass(best?.lastTier)]]);
-      }
-      if (previous && previous.phase !== next.phase) {
-        if (next.phase === 'ROUND_OVER' || next.phase === 'FINISHED') sound.event('surface');
-        if (next.phase === 'QUESTION' && next.roundIndex % next.perRound === 0) sound.event('begin');
-      }
-    });
 
-    mascot.innerHTML = SHRIMP;
-    applySettings();
-    sound.mute(!settings.sound);
-  </script>
-</body>
+      // What's in the box is kept on this phone (for reloads) and sent to the
+      // server (which scores it if time runs out).
+      function saveDraft(text) {
+        try {
+          localStorage.setItem(
+            "dive-draft",
+            JSON.stringify({ round: state.roundIndex, text }),
+          );
+        } catch (e) {}
+        socket.emit("draft", { round: state.roundIndex, text });
+      }
+
+      function restoreDraft() {
+        const input = document.getElementById("ansInput");
+        if (!input) return;
+        let draft = null;
+        try {
+          draft = JSON.parse(localStorage.getItem("dive-draft"));
+        } catch (e) {}
+        if (draft?.round !== state.roundIndex || !draft.text) return;
+        input.value = draft.text;
+        socket.emit("draft", draft);
+      }
+
+      function answer() {
+        const input = document.getElementById("ansInput");
+        const text = input?.value.trim();
+        if (!text || checking) return;
+        if (state.countdown > 0) {
+          document.getElementById("retryMsg").textContent =
+            "The clock is about to start…";
+          return;
+        }
+        checking = true;
+        const round = state.roundIndex;
+
+        socket.emit("submitAnswer", text, (result) => {
+          checking = false;
+          if (state.roundIndex !== round || state.phase !== "QUESTION") return;
+
+          if (result.ok) {
+            submitted = true;
+            sound.event("submit");
+            render();
+          } else if (result.suggestion) {
+            // Fill in the fix; the player presses Enter again to send it.
+            input.value = result.suggestion;
+            saveDraft(input.value);
+            input.focus();
+            document.getElementById("retryMsg").classList.add("suggest");
+            document.getElementById("retryMsg").textContent =
+              `${text} → ${result.suggestion}. Press Enter to send.`;
+          } else {
+            sound.event("reject");
+            document.getElementById("retryMsg").classList.remove("suggest");
+            document.getElementById("retryMsg").textContent =
+              '"no signal" : no echo. try again';
+            input.select();
+          }
+        });
+      }
+
+      function unlockHost() {
+        const password = document.getElementById("hostInput")?.value;
+        if (!password) return;
+        socket.emit("hostLogin", password, ({ ok }) => {
+          if (!ok) {
+            document.getElementById("retryMsg").textContent = "Wrong password.";
+            return;
+          }
+          hostKey = password;
+          hostOk = true;
+          try {
+            localStorage.setItem("dive-host", password);
+          } catch (e) {}
+          render();
+        });
+      }
+
+      socket.on("host", (ok) => {
+        hostOk = ok;
+        render();
+      });
+
+      // Tap the krill on the home screen to make it roll.
+      document.addEventListener("click", (e) => {
+        const krill = e.target.closest(".mascot");
+        if (!krill) return;
+        retrigger(krill, "poked", 950);
+        sound.event("blub");
+      });
+
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        const { action, toggle, override, player } = b.dataset;
+        if (action === "join") join();
+        if (action === "host") unlockHost();
+        if (action === "continue") endPlunge();
+        if (action === "copy") copyResult(b);
+        if (action === "answer") answer();
+        if (action === "next")
+          socket.emit("nextRound", {
+            phase: state.phase,
+            roundIndex: state.roundIndex,
+          });
+        if (action === "reset") socket.emit("resetGame");
+        if (
+          action === "end" &&
+          confirm("End the game now and show final standings?")
+        )
+          socket.emit("endGame");
+        if (override)
+          socket.emit("hostOverride", {
+            playerId: player,
+            points: Number(override),
+          });
+        if (toggle) {
+          settings[toggle] = !settings[toggle];
+          try {
+            localStorage.setItem("dive-settings", JSON.stringify(settings));
+          } catch (err) {}
+          applySettings();
+          sound.mute(!settings.sound);
+          updateScene();
+        }
+      });
+
+      document.addEventListener("input", (e) => {
+        if (e.target.id !== "ansInput") return;
+        saveDraft(e.target.value);
+        const box = e.target.getBoundingClientRect();
+        scene.typeAt(box.left + box.width / 2, box.top + 5);
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" || e.repeat) return;
+        if (e.target.id === "nameInput") join();
+        if (e.target.id === "hostInput") unlockHost();
+        if (e.target.id === "ansInput") answer();
+      });
+
+      socket.on("session", (session) => {
+        sessionKey = session?.key ?? null;
+        myId = session?.id ?? null;
+        if (session && !joined) sound.event("blub");
+        joined = !!session;
+        try {
+          if (sessionKey) localStorage.setItem("dive-key", sessionKey);
+          else localStorage.removeItem("dive-key");
+        } catch (e) {}
+        render();
+      });
+
+      // An answer in flight when the connection drops may never get a reply.
+      socket.on("disconnect", () => {
+        checking = false;
+      });
+
+      socket.on("timerTick", (seconds) => {
+        if (state) state.timeLeft = seconds;
+        showTime(seconds);
+        if (seconds > 0 && seconds <= 5) sound.event("tick");
+      });
+
+      socket.on("stateUpdate", (next) => {
+        const previous = state;
+        const justRevealed =
+          previous && previous.phase !== "REVEAL" && next.phase === "REVEAL";
+        if (previous && previous.roundIndex !== next.roundIndex)
+          checking = false;
+        // The server knows whether we've locked in, even after a reload.
+        submitted = !!next.players.find((p) => p.id === myId)?.locked;
+        state = next;
+        if (next.phase !== "REVEAL") endPlunge();
+        if (next.phase === "LOBBY") {
+          watchedRound = -1;
+          try {
+            localStorage.removeItem("dive-draft");
+          } catch (e) {}
+        }
+        const playing = justRevealed && !isHost && joined && startPlunge();
+        render(justRevealed);
+        showTime(next.timeLeft);
+        animateMeters(next.players);
+        if (justRevealed && !playing) {
+          sound.event("sink");
+          // Play the best tier on screen once the last diver has landed.
+          const mine = next.players.filter((p) => isHost || p.id === myId);
+          const best = mine.reduce(
+            (a, b) => ((b.lastPoints || 0) > (a?.lastPoints || 0) ? b : a),
+            mine[0],
+          );
+          const points = best?.lastPoints || 0;
+          setTimeout(
+            () => sound.event(CUE_FOR[tierClass(best?.lastTier)]),
+            settings.calm || !points
+              ? 900
+              : DROP_MS[CUE_FOR[tierClass(best?.lastTier)]],
+          );
+        }
+        if (previous && previous.phase !== next.phase) {
+          if (next.phase === "ROUND_OVER" || next.phase === "FINISHED")
+            sound.event("surface");
+          if (
+            next.phase === "QUESTION" &&
+            next.roundIndex % next.perRound === 0
+          )
+            sound.event("begin");
+        }
+      });
+
+      mascot.innerHTML = SHRIMP;
+      applySettings();
+      sound.mute(!settings.sound);
+    </script>
+  </body>
 </html>

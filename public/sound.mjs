@@ -34,10 +34,16 @@ export class Sound {
         this.master = this.ac.createGain(); this.master.gain.value = this.muted ? 0 : .75;
         this.master.connect(this.ac.destination);
       }
-      if (this.ac.state === 'suspended') await this.ac.resume();
+      this.useSpeaker();
+      // iPhones can also report "interrupted" after a call or a locked screen.
+      if (this.ac.state !== 'running') await this.ac.resume();
     } catch { /* The game remains playable when audio is unavailable. */ }
   }
-  mute(value) { this.muted = value; if (this.master) this.master.gain.setTargetAtTime(value ? 0 : .75, this.ac.currentTime, .02); }
+  // iPhone: play even with the ring/silent switch on silent (Safari 16.4+).
+  useSpeaker() {
+    try { if (navigator.audioSession) navigator.audioSession.type = this.muted ? 'auto' : 'playback'; } catch {}
+  }
+  mute(value) { this.muted = value; this.useSpeaker(); if (this.master) this.master.gain.setTargetAtTime(value ? 0 : .75, this.ac.currentTime, .02); }
   play(cue) {
     if (!this.ac || this.muted || this.ac.state !== 'running') return;
     const { duration = .2, volume = .15, delay = 0, attack = cue.noise ? .003 : .005 } = cue;
@@ -70,7 +76,7 @@ export class Sound {
   }
   event(name) {
     if (document.hidden) return;
-    if (this.ac?.state === 'suspended' && !this.muted) {
+    if (this.ac && !['running', 'closed'].includes(this.ac.state) && !this.muted) {
       const started = performance.now();
       this.ac.resume().then(() => { if (performance.now() - started < 250 && this.ac.state === 'running') this.event(name); }).catch(() => {});
       return;
