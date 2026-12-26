@@ -2171,7 +2171,8 @@
 
       // A soft blip when the mouse moves onto a button. Touch screens have no hover.
       // Buttons bob, so one sliding in and out from under a still mouse stays quiet.
-      let hovered = null,
+      // Screens are redrawn often, so a button is known by its markup, not the element.
+      let hovered = "",
         hoveredAt = 0;
       function hoverSound(e) {
         const b = e.target.closest?.("button");
@@ -2182,8 +2183,9 @@
           b.contains(e.relatedTarget)
         )
           return;
-        const repeat = b === hovered && e.timeStamp - hoveredAt < 2000;
-        hovered = b;
+        const repeat =
+          b.outerHTML === hovered && e.timeStamp - hoveredAt < 2000;
+        hovered = b.outerHTML;
         hoveredAt = e.timeStamp;
         if (!repeat) sound.event("hover");
       }

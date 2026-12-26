@@ -22,8 +22,12 @@ questions.forEach((q, i) => {
   else rounds.push({ name, start: i, size: 1 });
 });
 
-const statsRound = rounds.findIndex((r) => /discord/i.test(r.name));
+// Without stats.html beside this file the stats button never appears.
+const statsRound = fs.existsSync("./stats.html")
+  ? rounds.findIndex((r) => /discord/i.test(r.name))
+  : -1;
 const statsOpen = () =>
+  statsRound >= 0 &&
   state.played.includes(statsRound) &&
   (state.phase === "ROUND_OVER" || state.phase === "FINISHED");
 
@@ -402,7 +406,8 @@ io.on("connection", (socket) => {
       name: cleanName,
       online: true,
       score: 0,
-      history: [],
+      // A late joiner scores 0 for the questions they missed, so their results line up.
+      history: state.log.map(() => 0),
     };
     clearRound(state.players[id]);
     sessions.set(newKey, id);
@@ -539,7 +544,11 @@ io.on("connection", (socket) => {
   socket.on("stats", (reply) => {
     if (!socket.data.isHost || typeof reply !== "function" || !statsOpen())
       return;
-    reply(fs.readFileSync("./stats.html", "utf8"));
+    try {
+      reply(fs.readFileSync("./stats.html", "utf8"));
+    } catch (error) {
+      console.log(`Could not read stats.html: ${error.message}`);
+    }
   });
 
   // Every question played so far, with what each diver said and the listed answers.
