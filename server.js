@@ -12,15 +12,32 @@ app.use(express.static("public"));
 
 const questions = JSON.parse(fs.readFileSync("./questions.json", "utf8"));
 
+// Questions sharing a "round" name, listed together, make one round the host can
+// pick. A file without names is split into rounds of 7.
+const rounds = [];
+questions.forEach((q, i) => {
+  const last = rounds[rounds.length - 1];
+  const name = q.round || `Round ${Math.floor(i / 7) + 1}`;
+  if (last?.name === name) last.size++;
+  else rounds.push({ name, start: i, size: 1 });
+});
+
+const statsRound = rounds.findIndex((r) => /discord/i.test(r.name));
+const statsOpen = () =>
+  state.played.includes(statsRound) &&
+  (state.phase === "ROUND_OVER" || state.phase === "FINISHED");
+
 let state = {
   phase: "LOBBY", // LOBBY | QUESTION | REVEAL | FINISHED
-  roundIndex: -1,
+  roundIndex: -1, // the question being played
+  current: -1, // the round being played
+  played: [], // rounds started this game, in order
+  log: [], // one entry per scored question, for the host's review
   timeLeft: 25,
   countdown: 0, // seconds to read the question before the clock starts
   players: {}, // playerId -> { id, name, online, score, lastAnswer, lastRejected, lastPoints, lastTier }
 };
 
-const PER_ROUND = 7;
 const COUNTDOWN = 3;
 const HOST_AWARDS = [10, 30, 60, 85, 100];
 
@@ -94,13 +111,13 @@ function findMatch(question, answer) {
       )
     );
   };
-  return (
-    find((text) =>
-      String(text || "")
-        .trim()
-        .toLowerCase(),
-    ) || find(normalize)
-  );
+  // Emojis match with or without a skin tone or the invisible "emoji style" mark.
+  const exact = (text) =>
+    String(text || "")
+      .replace(/[\uFE0F\u{1F3FB}-\u{1F3FF}]/gu, "")
+      .trim()
+      .toLowerCase();
+  return find(exact) || find(normalize);
 }
 
 // Number of typos between two words: a wrong, missing, extra or swapped letter.
@@ -257,20 +274,24 @@ function clearRound(p) {
 }
 
 function broadcastState() {
-  const currentQ =
-    state.roundIndex >= 0 && state.roundIndex < questions.length
-      ? {
-          prompt: questions[state.roundIndex].prompt,
-          answers:
-            state.phase === "REVEAL" ? questions[state.roundIndex].answers : [],
-        }
-      : null;
+  const currentQ = questions[state.roundIndex]
+    ? { prompt: questions[state.roundIndex].prompt }
+    : null;
+  const round = rounds[state.current];
 
   io.emit("stateUpdate", {
     phase: state.phase,
     roundIndex: state.roundIndex,
-    totalRounds: questions.length,
-    perRound: PER_ROUND,
+    rounds: rounds.map((r, i) => ({
+      name: r.name,
+      played: state.played.includes(i),
+      reviewable: state.log.some((q) => q.roundId === i),
+    })),
+    stats: statsOpen(),
+    roundName: round?.name ?? "",
+    dive: round ? state.roundIndex - round.start : 0,
+    roundSize: round?.size ?? 0,
+    playedSizes: state.played.map((i) => rounds[i].size),
     timeLeft: state.timeLeft,
     countdown: state.countdown,
     question: currentQ,
@@ -319,6 +340,20 @@ function endRound() {
       p.lastTier = "No Answer";
     }
     p.history.push(p.lastPoints); // one entry per question, for "Copy result"
+  });
+
+  state.log.push({
+    index: state.roundIndex,
+    roundId: state.current,
+    round: rounds[state.current].name,
+    dive: state.roundIndex - rounds[state.current].start,
+    results: Object.values(state.players).map((p) => ({
+      id: p.id,
+      name: p.name,
+      answer: p.lastAnswer,
+      points: p.lastPoints,
+      tier: p.lastTier,
+    })),
   });
 
   broadcastState();
@@ -421,30 +456,31 @@ io.on("connection", (socket) => {
     if (!["LOBBY", "REVEAL", "ROUND_OVER"].includes(state.phase)) return;
     clearInterval(timer);
 
-    // After every 7th question, pause on the round standings.
-    const next = state.roundIndex + 1;
-    if (
-      state.phase === "REVEAL" &&
-      next % PER_ROUND === 0 &&
-      next < questions.length
-    ) {
-      state.phase = "ROUND_OVER";
-      broadcastState();
-      return;
-    }
-    // New round: bank each score and start again from the surface.
-    if (state.phase === "ROUND_OVER") {
-      Object.values(state.players).forEach((p) => {
-        p.banked = (p.banked || 0) + p.score;
-        p.score = 0;
-      });
-    }
-
-    state.roundIndex++;
-    if (state.roundIndex >= questions.length) {
-      state.phase = "FINISHED";
-      broadcastState();
-      return;
+    if (state.phase === "REVEAL") {
+      const round = rounds[state.current];
+      if (state.roundIndex + 1 < round.start + round.size) {
+        state.roundIndex++;
+      } else {
+        // Round done: show standings, or finish if every round has been played.
+        const left = rounds.some((_, i) => !state.played.includes(i));
+        state.phase = left ? "ROUND_OVER" : "FINISHED";
+        broadcastState();
+        return;
+      }
+    } else {
+      // From the lobby or the standings the host says which round to play.
+      const picked = rounds[seen.round];
+      if (!picked) return;
+      // New round: bank each score and start again from the surface.
+      if (state.phase === "ROUND_OVER") {
+        Object.values(state.players).forEach((p) => {
+          p.banked = (p.banked || 0) + p.score;
+          p.score = 0;
+        });
+      }
+      state.current = seen.round;
+      state.played.push(seen.round);
+      state.roundIndex = picked.start;
     }
 
     state.phase = "QUESTION";
@@ -492,13 +528,48 @@ io.on("connection", (socket) => {
     p.bonus = bonus;
     p.lastTier = bonus ? `Host Bonus (+${bonus})` : p.baseTier;
     p.history[p.history.length - 1] = bonus || p.lastPoints;
+    const result = state.log.at(-1)?.results.find((r) => r.id === p.id);
+    if (result)
+      Object.assign(result, { points: p.lastPoints, tier: p.lastTier });
     broadcastState();
+  });
+
+  // The server stats slideshow, for the host only. It gives away Discord answers,
+  // so it stays outside public/ and waits for the Discord round to be played.
+  socket.on("stats", (reply) => {
+    if (!socket.data.isHost || typeof reply !== "function" || !statsOpen())
+      return;
+    reply(fs.readFileSync("./stats.html", "utf8"));
+  });
+
+  // Every question played so far, with what each diver said and the listed answers.
+  socket.on("review", (reply) => {
+    if (!socket.data.isHost || typeof reply !== "function") return;
+    if (!["ROUND_OVER", "FINISHED"].includes(state.phase)) return;
+    reply(
+      state.log.map(({ index, ...entry }) => {
+        const tiers = new Map(); // points -> { tier, points, names }
+        questions[index].answers.forEach((a) => {
+          if (!tiers.has(a.points))
+            tiers.set(a.points, { tier: a.tier, points: a.points, names: [] });
+          tiers.get(a.points).names.push(a.canonical);
+        });
+        return {
+          ...entry,
+          prompt: questions[index].prompt,
+          tiers: [...tiers.values()].sort((a, b) => b.points - a.points), // rarest first
+        };
+      }),
+    );
   });
 
   hostOnly(socket, "resetGame", () => {
     clearInterval(timer);
     state.phase = "LOBBY";
     state.roundIndex = -1;
+    state.current = -1;
+    state.played = [];
+    state.log = [];
     state.timeLeft = 25;
     Object.values(state.players).forEach((p) => {
       // A new expedition drops anyone who has left.

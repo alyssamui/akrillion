@@ -6,6 +6,7 @@ export const SOUND_CUES = {
     { from: 784, duration: .5, volume: .12, type: 'triangle', lowpass: 3000 },
     { from: 523, duration: .75, volume: .12, type: 'triangle', lowpass: 3000, delay: .22 },
   ],
+  hover: [{ from: 620, to: 930, duration: .05, volume: .07, type: 'triangle', lowpass: 2500 }],
   submit: [{ from: 1150, duration: .16, attack: .003, volume: .16 }],
   reject: [{ noise: true, duration: .22, lowpass: 420, volume: .2 }, { from: 150, to: 62, duration: .36, volume: .22, lowpass: 700 }],
   tier: [{ from: 780, to: 1560, duration: .07, volume: .13, type: 'triangle', lowpass: 2500 }],

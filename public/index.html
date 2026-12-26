@@ -989,6 +989,130 @@
       body.calm .flash {
         display: none;
       }
+      /* A small tag at the end of each tier's list, unlike the other buttons. */
+      #mainPanel button.see-more {
+        display: inline-block;
+        width: auto;
+        font-size: 0.9rem;
+        letter-spacing: 0.04em;
+        padding: 0 10px;
+        margin: 0 0 0 6px;
+        vertical-align: baseline;
+        background: transparent;
+        color: var(--tier);
+        border: 1px solid currentColor;
+        border-radius: 999px;
+        box-shadow: none;
+        animation: none;
+      }
+      #statsView {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        background: #030a14;
+        padding: env(safe-area-inset-top, 0px) 0
+          env(safe-area-inset-bottom, 0px);
+      }
+      #statsView button {
+        align-self: flex-end;
+        width: auto;
+        margin: 6px;
+      }
+      #statsView iframe {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        border: 0;
+      }
+      .round-picker {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .round-picker button.played {
+        opacity: 0.55;
+      }
+      .review-nav button {
+        flex: 1;
+        width: auto;
+        margin: 0;
+      }
+      .review-nav button:disabled {
+        opacity: 0.35;
+      }
+      .review-nav {
+        display: flex;
+        gap: 8px;
+      }
+      .review-players {
+        list-style: none;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 6px;
+        text-align: left;
+      }
+      .review-players li {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: baseline;
+        padding: 6px 10px;
+        border: 1px solid var(--tier);
+        overflow-wrap: anywhere;
+      }
+      .review-players span {
+        flex: 1 1 110px;
+        min-width: 0;
+      }
+      .review-players em {
+        font-style: normal;
+        color: var(--tier);
+        white-space: nowrap;
+      }
+      .review-tiers {
+        text-align: left;
+        overflow-wrap: anywhere;
+      }
+      .review-tiers b {
+        color: var(--tier);
+        margin-right: 6px;
+      }
+      .review-players .common,
+      .review-tiers .common {
+        --tier: #8fa3c4;
+      }
+      .review-players .schooler,
+      .review-tiers .schooler {
+        --tier: #4de3ff;
+      }
+      .review-players .rare,
+      .review-tiers .rare {
+        --tier: #ff5252;
+      }
+      .review-players .deep,
+      .review-tiers .deep {
+        --tier: #9d7bff;
+      }
+      .review-players .krillion,
+      .review-tiers .krillion {
+        --tier: #ffd166;
+      }
+      .review-players .miss {
+        --tier: #3d4b66;
+      }
+      .review-players li[class],
+      .review-tiers p[class] {
+        color: #e8f4ff;
+      }
+      .review-players li b,
+      .review-tiers p b {
+        color: var(--tier);
+      }
     </style>
   </head>
   <body>
@@ -1051,6 +1175,7 @@
       let state = null;
       let viewKey = "";
       const shownMeters = {};
+      let review = null; // host only: { items, i, open } while going over the answers
 
       const esc = (value) =>
         String(value ?? "").replace(
@@ -1607,11 +1732,119 @@
         return true;
       }
 
-      function diveLabel() {
-        const { roundIndex: i, totalRounds: n, perRound } = state;
-        const round = Math.floor(i / perRound);
-        const size = Math.min(perRound, n - round * perRound);
-        return `Round ${round + 1} of ${Math.ceil(n / perRound)} · Dive ${(i % perRound) + 1} of ${size}`;
+      const diveLabel = () =>
+        `${esc(state.roundName)} · Dive ${state.dive + 1} of ${state.roundSize}`;
+
+      // The host's buttons for choosing which round to play next.
+      const roundPicker = () => `
+      <p>Pick a round to play:</p>
+      <div class="round-picker">${state.rounds
+        .map(
+          (r, i) =>
+            `<button data-action="start" data-round="${i}"${r.played ? ' class="played"' : ""}>${r.played ? "✓ " : ""}${esc(r.name)}</button>`,
+        )
+        .join("")}</div>`;
+
+      // One button for each round that has answers to look back at.
+      const reviewPicker = () => {
+        const buttons = state.rounds
+          .map((r, i) =>
+            r.reviewable
+              ? `<button data-action="review" data-review="${i}">${esc(r.name)}</button>`
+              : "",
+          )
+          .join("");
+        return (
+          buttons &&
+          `<p>Review answers:</p><div class="round-picker">${buttons}</div>`
+        );
+      };
+
+      // The server stats slideshow, offered to the host once the Discord round has been played.
+      const statsButton = () =>
+        isHost && state.stats
+          ? '<p><button data-action="stats">Look through server stats</button></p>'
+          : "";
+
+      function closeStats() {
+        document.getElementById("statsView")?.remove();
+      }
+
+      function openStats() {
+        socket.emit("stats", showStats);
+      }
+
+      function showStats(html) {
+        if (!state.stats) return;
+        closeStats();
+        const view = document.createElement("div");
+        view.id = "statsView";
+        view.innerHTML =
+          '<button class="small" data-action="stats-close">✕ Back to standings</button>' +
+          '<iframe title="Server stats"></iframe>';
+        const frame = view.querySelector("iframe");
+        frame.srcdoc = html;
+        frame.onload = () => {
+          frame.contentDocument.addEventListener("pointerover", hoverSound);
+          frame.contentWindow.focus();
+        };
+        document.body.append(view);
+      }
+
+      function reviewHtml() {
+        const { items, i } = review;
+        const q = items[i];
+        const players = [...q.results]
+          .sort((a, b) => b.points - a.points)
+          .map(
+            (r) => `
+        <li class="${tierClass(r.tier)}"><b>${esc(r.name)}</b>
+          <span>${esc(r.answer || "No answer")}</span>
+          <em>${r.points ? `+${r.points}` : r.answer ? "not listed" : "0"}</em></li>`,
+          )
+          .join("");
+        // Each tier shows 12 answers until the host opens it.
+        const long = q.tiers.filter((t) => t.names.length > 12);
+        const allOpen = long.every((t) => review.open.has(t.points));
+        const tiers = q.tiers
+          .map((t) => {
+            const open = review.open.has(t.points);
+            return `
+        <p class="${tierClass(t.tier)}"><b>${esc(t.tier)} · ${t.points}</b>
+          ${(open ? t.names : t.names.slice(0, 12)).map(esc).join(", ")}
+          ${t.names.length > 12 ? `<button class="see-more" data-action="review-tier" data-points="${t.points}" aria-expanded="${open}">${open ? "See less" : `See ${t.names.length - 12} more`}</button>` : ""}</p>`;
+          })
+          .join("");
+        return `
+        <div class="zone-banner">${esc(q.round)} · Dive ${q.dive + 1} — question ${i + 1} of ${items.length}</div>
+        <h2>${esc(q.prompt)}</h2>
+        <div class="review-nav">
+          <button data-action="review-prev"${i ? "" : " disabled"}>◀ Previous</button>
+          <button data-action="review-close">Standings</button>
+          <button data-action="review-next"${i + 1 < items.length ? "" : " disabled"}>Next ▶</button>
+        </div>
+        <ul class="review-players">${players}</ul>
+        ${long.length ? `<p><button data-action="review-all">${allOpen ? "Show fewer answers" : "Show all answers"}</button></p>` : ""}
+        <div class="review-tiers">${tiers}</div>`;
+      }
+
+      function openReview(roundId) {
+        socket.emit("review", (all) => {
+          const items = all.filter((q) => q.roundId === roundId);
+          if (!items.length) return;
+          review = { items, i: 0, open: new Set() };
+          render();
+          scrollTo(0, 0);
+        });
+      }
+
+      function stepReview(by) {
+        if (!review) return;
+        review.i = Math.max(
+          0,
+          Math.min(review.i + by, review.items.length - 1),
+        );
+        render();
       }
 
       const names = (list) =>
@@ -1636,11 +1869,7 @@
           <h1>Hoo Haa Krillion</h1>
           <p>Join on your phone at:<br>${esc(location.origin)}</p>
           <p id="liveCount"></p>
-          ${
-            isHost
-              ? '<button data-action="next">Start dive (round 1)</button>'
-              : "<p>Waiting for the boat captain to start...</p>"
-          }`;
+          ${isHost ? roundPicker() : "<p>Waiting for the boat captain to start...</p>"}`;
         }
 
         if (state.phase === "QUESTION") {
@@ -1661,8 +1890,8 @@
         }
 
         if (state.phase === "REVEAL") {
-          const last = state.roundIndex + 1 >= state.totalRounds;
-          const roundEnd = (state.roundIndex + 1) % state.perRound === 0;
+          const roundEnd = state.dive + 1 >= state.roundSize;
+          const last = roundEnd && state.rounds.every((r) => r.played);
           return `
           <div class="zone-banner">${diveLabel()} results</div>
           <h2>${esc(state.question.prompt)}</h2>
@@ -1679,19 +1908,19 @@
               `<div>#${1 + ranked.filter((x) => total(x) > total(p)).length} ${esc(p.name)}: ${total(p).toLocaleString()} pts</div>`,
           )
           .join("");
-        const round = Math.floor(state.roundIndex / state.perRound) + 1;
 
         if (state.phase === "ROUND_OVER") {
           const best = state.players.filter(
             (p) => p.score === state.players[0].score,
           );
           return `
-          <div class="zone-banner">Round ${round} complete</div>
+          <div class="zone-banner">${esc(state.roundName)} complete</div>
           <h1>${names(best)} ${best.length > 1 ? "tie" : "takes"} the round!</h1>
           <h2>Total so far</h2>${table}
+          ${statsButton()}
           ${
             isHost
-              ? `<button data-action="next">Start round ${round + 1}</button>${END_BUTTON}`
+              ? `${reviewPicker()}${roundPicker()}${END_BUTTON}`
               : "<p>Next round starting soon...</p>"
           }`;
         }
@@ -1703,8 +1932,9 @@
         <h1>${names(winners)} ${winners.length > 1 ? "tie!" : "wins!"}</h1>
         <p>Total depth: ${(winner ? total(winner) * 10 : 0).toLocaleString()}m</p>
         ${table}
+        ${statsButton()}
         <p><button data-action="copy">Copy result</button></p>
-        ${isHost ? '<button data-action="reset">New expedition</button>' : ""}`;
+        ${isHost ? `${reviewPicker()}<button data-action="reset">New expedition</button>` : ""}`;
       }
 
       const emojiFor = (points) =>
@@ -1729,8 +1959,9 @@
         const rows = (p) => {
           const all = dives(p),
             lines = [];
-          for (let i = 0; i < all.length; i += state.perRound)
-            lines.push(all.slice(i, i + state.perRound).join(""));
+          let i = 0;
+          for (const size of state.playedSizes)
+            lines.push(all.slice(i, (i += size)).join(""));
           return lines.join("\n");
         };
         const me = state.players.find((p) => p.id === myId);
@@ -1800,6 +2031,19 @@
           }
           return;
         }
+        if (!atStandings()) review = null;
+        if (!state.stats) closeStats();
+        if (review) {
+          board.hidden = true;
+          const page = `review|${review.items[0].roundId}|${review.i}|${[...review.open].join()}`;
+          if (page !== viewKey) {
+            viewKey = page;
+            main.innerHTML = reviewHtml();
+          }
+          updateScene();
+          return;
+        }
+
         const key = [state.phase, state.roundIndex, joined, submitted].join(
           "|",
         );
@@ -1925,6 +2169,26 @@
         render();
       });
 
+      // A soft blip when the mouse moves onto a button. Touch screens have no hover.
+      // Buttons bob, so one sliding in and out from under a still mouse stays quiet.
+      let hovered = null,
+        hoveredAt = 0;
+      function hoverSound(e) {
+        const b = e.target.closest?.("button");
+        if (
+          !b ||
+          b.disabled ||
+          e.pointerType !== "mouse" ||
+          b.contains(e.relatedTarget)
+        )
+          return;
+        const repeat = b === hovered && e.timeStamp - hoveredAt < 2000;
+        hovered = b;
+        hoveredAt = e.timeStamp;
+        if (!repeat) sound.event("hover");
+      }
+      document.addEventListener("pointerover", hoverSound);
+
       // Tap the krill on the home screen to make it roll.
       document.addEventListener("click", (e) => {
         const krill = e.target.closest(".mascot");
@@ -1939,14 +2203,56 @@
         const { action, toggle, override, player } = b.dataset;
         if (action === "join") join();
         if (action === "host") unlockHost();
+        if (action === "stats") openStats();
+        if (action === "stats-close") closeStats();
         if (action === "continue") endPlunge();
         if (action === "copy") copyResult(b);
+        if (action === "review") openReview(Number(b.dataset.review));
+        if (action === "review-all") {
+          const long = review.items[review.i].tiers
+            .filter((t) => t.names.length > 12)
+            .map((t) => t.points);
+          const close = long.every((points) => review.open.has(points));
+          long.forEach((points) =>
+            close ? review.open.delete(points) : review.open.add(points),
+          );
+          render();
+        }
+        if (action === "review-tier") {
+          const points = Number(b.dataset.points);
+          if (!review.open.delete(points)) review.open.add(points);
+          render();
+          // Closing a long list moves the page, so keep this tier's button in sight.
+          document
+            .querySelector(`[data-points="${points}"]`)
+            ?.scrollIntoView({ block: "nearest" });
+        }
+        if (action === "review-prev") stepReview(-1);
+        if (action === "review-next") stepReview(1);
+        if (action === "review-close") {
+          review = null;
+          render();
+        }
         if (action === "answer") answer();
         if (action === "next")
           socket.emit("nextRound", {
             phase: state.phase,
             roundIndex: state.roundIndex,
           });
+        if (action === "start") {
+          const round = Number(b.dataset.round);
+          const { name, played } = state.rounds[round];
+          if (
+            !played ||
+            confirm(`${name} has already been played. Play it again?`)
+          ) {
+            socket.emit("nextRound", {
+              phase: state.phase,
+              roundIndex: state.roundIndex,
+              round,
+            });
+          }
+        }
         if (action === "reset") socket.emit("resetGame");
         if (
           action === "end" &&
@@ -1977,6 +2283,8 @@
       });
 
       document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") stepReview(-1);
+        if (e.key === "ArrowRight") stepReview(1);
         if (e.key !== "Enter" || e.repeat) return;
         if (e.target.id === "nameInput") join();
         if (e.target.id === "hostInput") unlockHost();
@@ -2045,10 +2353,7 @@
         if (previous && previous.phase !== next.phase) {
           if (next.phase === "ROUND_OVER" || next.phase === "FINISHED")
             sound.event("surface");
-          if (
-            next.phase === "QUESTION" &&
-            next.roundIndex % next.perRound === 0
-          )
+          if (next.phase === "QUESTION" && next.dive === 0)
             sound.event("begin");
         }
       });

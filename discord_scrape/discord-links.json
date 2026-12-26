@@ -1,0 +1,1931 @@
+{
+  "round": "Hoo Haa Discord",
+  "prompt": "Name a website people share links from",
+  "answers": [
+    {
+      "canonical": "Tenor",
+      "aliases": [],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 4857
+    },
+    {
+      "canonical": "YouTube",
+      "aliases": [
+        "yt"
+      ],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 3249
+    },
+    {
+      "canonical": "Twitter",
+      "aliases": [
+        "x"
+      ],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 1424
+    },
+    {
+      "canonical": "Reddit",
+      "aliases": [],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 1205
+    },
+    {
+      "canonical": "Instagram",
+      "aliases": [
+        "insta",
+        "ig"
+      ],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 876
+    },
+    {
+      "canonical": "Discord",
+      "aliases": [],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 613
+    },
+    {
+      "canonical": "klipy.com",
+      "aliases": [
+        "klipy"
+      ],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 568
+    },
+    {
+      "canonical": "TikTok",
+      "aliases": [
+        "tik tok"
+      ],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 330
+    },
+    {
+      "canonical": "Steam",
+      "aliases": [],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 189
+    },
+    {
+      "canonical": "downforacross.com",
+      "aliases": [
+        "downforacross"
+      ],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 102
+    },
+    {
+      "canonical": "Amazon",
+      "aliases": [],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 90
+    },
+    {
+      "canonical": "etsy.com",
+      "aliases": [
+        "etsy"
+      ],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 70
+    },
+    {
+      "canonical": "Imgur",
+      "aliases": [],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 64
+    },
+    {
+      "canonical": "Twitch",
+      "aliases": [],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 62
+    },
+    {
+      "canonical": "hlj.com",
+      "aliases": [
+        "hlj"
+      ],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 61
+    },
+    {
+      "canonical": "Wikipedia",
+      "aliases": [
+        "wiki"
+      ],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 60
+    },
+    {
+      "canonical": "opensea.io",
+      "aliases": [
+        "opensea"
+      ],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 50
+    },
+    {
+      "canonical": "Google Maps",
+      "aliases": [
+        "maps"
+      ],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 48
+    },
+    {
+      "canonical": "enclose.horse",
+      "aliases": [
+        "enclose"
+      ],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 43
+    },
+    {
+      "canonical": "Fandom",
+      "aliases": [
+        "fandom wiki"
+      ],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 37
+    },
+    {
+      "canonical": "Google",
+      "aliases": [],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 34
+    },
+    {
+      "canonical": "Streamable",
+      "aliases": [],
+      "points": 10,
+      "tier": "Plankton",
+      "uses": 33
+    },
+    {
+      "canonical": "Facebook",
+      "aliases": [
+        "fb"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 28
+    },
+    {
+      "canonical": "Google Docs",
+      "aliases": [
+        "docs",
+        "google sheets",
+        "google slides"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 26
+    },
+    {
+      "canonical": "GitHub",
+      "aliases": [
+        "git hub"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 24
+    },
+    {
+      "canonical": "quotev.com",
+      "aliases": [
+        "quotev"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 22
+    },
+    {
+      "canonical": "wikimedia.org",
+      "aliases": [
+        "wikimedia"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 22
+    },
+    {
+      "canonical": "curseforge.com",
+      "aliases": [
+        "curseforge"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 20
+    },
+    {
+      "canonical": "thunderstore.io",
+      "aliases": [
+        "thunderstore"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 19
+    },
+    {
+      "canonical": "hoyoverse.com",
+      "aliases": [
+        "hoyoverse"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 19
+    },
+    {
+      "canonical": "Spotify",
+      "aliases": [],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 18
+    },
+    {
+      "canonical": "rngdle.com",
+      "aliases": [
+        "rngdle"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 18
+    },
+    {
+      "canonical": "ebay.com",
+      "aliases": [
+        "ebay"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 18
+    },
+    {
+      "canonical": "nexusmods.com",
+      "aliases": [
+        "nexusmods"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 16
+    },
+    {
+      "canonical": "usagundamstore.com",
+      "aliases": [
+        "usagundamstore"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 15
+    },
+    {
+      "canonical": "evike.com",
+      "aliases": [
+        "evike"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 15
+    },
+    {
+      "canonical": "page.link",
+      "aliases": [
+        "page"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 15
+    },
+    {
+      "canonical": "Google Drive",
+      "aliases": [
+        "drive"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 13
+    },
+    {
+      "canonical": "zillow.com",
+      "aliases": [
+        "zillow"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 13
+    },
+    {
+      "canonical": "playdaily.org",
+      "aliases": [
+        "playdaily"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 13
+    },
+    {
+      "canonical": "7tv.app",
+      "aliases": [
+        "7tv"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 11
+    },
+    {
+      "canonical": "nocookie.net",
+      "aliases": [
+        "nocookie"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 11
+    },
+    {
+      "canonical": "p-bandai.com",
+      "aliases": [
+        "p-bandai"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 10
+    },
+    {
+      "canonical": "New York Times",
+      "aliases": [
+        "nyt",
+        "ny times",
+        "wordle"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 10
+    },
+    {
+      "canonical": "gamebanana.com",
+      "aliases": [
+        "gamebanana"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 10
+    },
+    {
+      "canonical": "cnn.com",
+      "aliases": [
+        "cnn"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 10
+    },
+    {
+      "canonical": "drop.com",
+      "aliases": [
+        "drop"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 10
+    },
+    {
+      "canonical": "yahoo.com",
+      "aliases": [
+        "yahoo"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 9
+    },
+    {
+      "canonical": "pokemoncenter.com",
+      "aliases": [
+        "pokemoncenter"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 9
+    },
+    {
+      "canonical": "jellycat.com",
+      "aliases": [
+        "jellycat"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 9
+    },
+    {
+      "canonical": "imdb.com",
+      "aliases": [
+        "imdb"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 9
+    },
+    {
+      "canonical": "theguardian.com",
+      "aliases": [
+        "theguardian"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 8
+    },
+    {
+      "canonical": "leagueoflegends.com",
+      "aliases": [
+        "leagueoflegends"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 8
+    },
+    {
+      "canonical": "twimg.com",
+      "aliases": [
+        "twimg"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 7
+    },
+    {
+      "canonical": "swarovski.com",
+      "aliases": [
+        "swarovski"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 7
+    },
+    {
+      "canonical": "1stream.eu",
+      "aliases": [
+        "1stream"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 7
+    },
+    {
+      "canonical": "linkedin.com",
+      "aliases": [
+        "linkedin"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 6
+    },
+    {
+      "canonical": "nbcnews.com",
+      "aliases": [
+        "nbcnews"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 6
+    },
+    {
+      "canonical": "awstrack.me",
+      "aliases": [
+        "awstrack"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 6
+    },
+    {
+      "canonical": "wizards.com",
+      "aliases": [
+        "wizards"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 6
+    },
+    {
+      "canonical": "moxfield.com",
+      "aliases": [
+        "moxfield"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 6
+    },
+    {
+      "canonical": "fextralife.com",
+      "aliases": [
+        "fextralife"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 6
+    },
+    {
+      "canonical": "newbalance.com",
+      "aliases": [
+        "newbalance"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 6
+    },
+    {
+      "canonical": "nypost.com",
+      "aliases": [
+        "nypost"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 5
+    },
+    {
+      "canonical": "myanimelist.net",
+      "aliases": [
+        "myanimelist"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 5
+    },
+    {
+      "canonical": "reuters.com",
+      "aliases": [
+        "reuters"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 5
+    },
+    {
+      "canonical": "archive.org",
+      "aliases": [
+        "archive"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 5
+    },
+    {
+      "canonical": "apnews.com",
+      "aliases": [
+        "apnews"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 5
+    },
+    {
+      "canonical": "SoundCloud",
+      "aliases": [
+        "sound cloud"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 5
+    },
+    {
+      "canonical": "goo.gl",
+      "aliases": [
+        "goo"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 5
+    },
+    {
+      "canonical": "pcgamer.com",
+      "aliases": [
+        "pcgamer"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 5
+    },
+    {
+      "canonical": "jackbox.tv",
+      "aliases": [
+        "jackbox"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 5
+    },
+    {
+      "canonical": "skribbl.io",
+      "aliases": [
+        "skribbl"
+      ],
+      "points": 30,
+      "tier": "Schooler",
+      "uses": 5
+    },
+    {
+      "canonical": "applebees.com",
+      "aliases": [
+        "applebees"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "shueisha.co.jp",
+      "aliases": [
+        "shueisha"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "dialed.gg",
+      "aliases": [
+        "dialed"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "itch.io",
+      "aliases": [
+        "itch"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "crosswithfriends.com",
+      "aliases": [
+        "crosswithfriends"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "bbc.com",
+      "aliases": [
+        "bbc"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "wiki.gg",
+      "aliases": [],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "tcgplayer.com",
+      "aliases": [
+        "tcgplayer"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "hoyo.link",
+      "aliases": [
+        "hoyo"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "mangadex.org",
+      "aliases": [
+        "mangadex"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "kbdfans.com",
+      "aliases": [
+        "kbdfans"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "streeteasy.com",
+      "aliases": [
+        "streeteasy"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "gamestegy.com",
+      "aliases": [
+        "gamestegy"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "umass.edu",
+      "aliases": [
+        "umass"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "mobalytics.gg",
+      "aliases": [
+        "mobalytics"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "cbsnews.com",
+      "aliases": [
+        "cbsnews"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "buzzfeed.com",
+      "aliases": [
+        "buzzfeed"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "wp.com",
+      "aliases": [
+        "wp"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "gundamplacestore.com",
+      "aliases": [
+        "gundamplacestore"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "leetcode.com",
+      "aliases": [
+        "leetcode"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "ea.com",
+      "aliases": [
+        "ea"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "prydwen.gg",
+      "aliases": [
+        "prydwen"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "start.gg",
+      "aliases": [
+        "start"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "xkcd.com",
+      "aliases": [
+        "xkcd"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "playvalorant.com",
+      "aliases": [
+        "playvalorant"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "gnarlyq.com",
+      "aliases": [
+        "gnarlyq"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 4
+    },
+    {
+      "canonical": "raid.report",
+      "aliases": [
+        "raid"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "Giphy",
+      "aliases": [],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "bandai-hobby.net",
+      "aliases": [
+        "bandai-hobby"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "ticketmaster.com",
+      "aliases": [
+        "ticketmaster"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "tetr.io",
+      "aliases": [
+        "tetr"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "vercel.app",
+      "aliases": [
+        "vercel"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "coolmathgames.com",
+      "aliases": [
+        "coolmathgames"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "nih.gov",
+      "aliases": [
+        "nih"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "embrace-autism.com",
+      "aliases": [
+        "embrace-autism"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "bilibili.com",
+      "aliases": [
+        "bilibili"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "ign.com",
+      "aliases": [
+        "ign"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "media-amazon.com",
+      "aliases": [
+        "media-amazon"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "microcenter.com",
+      "aliases": [
+        "microcenter"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "pages.dev",
+      "aliases": [
+        "pages"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "dotesports.com",
+      "aliases": [
+        "dotesports"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "riotgames.com",
+      "aliases": [
+        "riotgames"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "tiermaker.com",
+      "aliases": [
+        "tiermaker"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "microsoft.com",
+      "aliases": [
+        "microsoft"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "downloadmoreram.com",
+      "aliases": [
+        "downloadmoreram"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "knowyourmeme.com",
+      "aliases": [
+        "knowyourmeme"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "squareat.com",
+      "aliases": [
+        "squareat"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "kotaku.com",
+      "aliases": [
+        "kotaku"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "guiltygear.com",
+      "aliases": [
+        "guiltygear"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "pokemon.com",
+      "aliases": [
+        "pokemon"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "op.gg",
+      "aliases": [
+        "opgg"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "wesleyan.edu",
+      "aliases": [
+        "wesleyan"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "yostar.store",
+      "aliases": [
+        "yostar"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "freeboardgames.org",
+      "aliases": [
+        "freeboardgames"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "vice.com",
+      "aliases": [
+        "vice"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "medium.com",
+      "aliases": [
+        "medium"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "gfycat.com",
+      "aliases": [
+        "gfycat"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "replicate.com",
+      "aliases": [
+        "replicate"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "nexon.net",
+      "aliases": [
+        "nexon"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "ukiyokumo.com",
+      "aliases": [
+        "ukiyokumo"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "terraria.org",
+      "aliases": [
+        "terraria"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "stonybrook.edu",
+      "aliases": [
+        "stonybrook"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "trackle-game.org",
+      "aliases": [
+        "trackle-game"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "minellion.io",
+      "aliases": [
+        "minellion"
+      ],
+      "points": 60,
+      "tier": "Rare",
+      "uses": 3
+    },
+    {
+      "canonical": "theonion.com",
+      "aliases": [
+        "theonion"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "primaverasound.com",
+      "aliases": [
+        "primaverasound"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "spellcheck.xyz",
+      "aliases": [
+        "spellcheck"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "krillion.io",
+      "aliases": [
+        "krillion"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "betterttv.net",
+      "aliases": [
+        "betterttv"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "millermanschool.com",
+      "aliases": [
+        "millermanschool"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "uquiz.com",
+      "aliases": [
+        "uquiz"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "resy.com",
+      "aliases": [
+        "resy"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "abc7ny.com",
+      "aliases": [
+        "abc7ny"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "hoyolab.com",
+      "aliases": [
+        "hoyolab"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "stonemaiergames.com",
+      "aliases": [
+        "stonemaiergames"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "labyrinthdc.com",
+      "aliases": [
+        "labyrinthdc"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "eventbrite.com",
+      "aliases": [
+        "eventbrite"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "scryfall.io",
+      "aliases": [
+        "scryfall"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "innersloth.com",
+      "aliases": [
+        "innersloth"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "whio.com",
+      "aliases": [
+        "whio"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "go.com",
+      "aliases": [
+        "go"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "yankeefleet.com",
+      "aliases": [
+        "yankeefleet"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "animenyc.com",
+      "aliases": [
+        "animenyc"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "apartments.com",
+      "aliases": [
+        "apartments"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "abc.net.au",
+      "aliases": [
+        "abc"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "adidas.com",
+      "aliases": [
+        "adidas"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "ryokorain.com",
+      "aliases": [
+        "ryokorain"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "rocksforthespirit.com",
+      "aliases": [
+        "rocksforthespirit"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "theatlantic.com",
+      "aliases": [
+        "theatlantic"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "Google Forms",
+      "aliases": [
+        "forms"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "Bluesky",
+      "aliases": [
+        "blue sky"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "nintendo.co.jp",
+      "aliases": [
+        "nintendo"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "lootbar.gg",
+      "aliases": [
+        "lootbar"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "uniqlo.com",
+      "aliases": [
+        "uniqlo"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "usatoday.com",
+      "aliases": [
+        "usatoday"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "goodreads.com",
+      "aliases": [
+        "goodreads"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "loverslab.com",
+      "aliases": [
+        "loverslab"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "essential.gg",
+      "aliases": [
+        "essential"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "forbes.com",
+      "aliases": [
+        "forbes"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "ooopenlab.cc",
+      "aliases": [
+        "ooopenlab"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "touhouwiki.net",
+      "aliases": [
+        "touhouwiki"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "fluffnest.com",
+      "aliases": [
+        "fluffnest"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "arxiv.org",
+      "aliases": [
+        "arxiv"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "webtoons.com",
+      "aliases": [
+        "webtoons"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "pinimg.com",
+      "aliases": [
+        "pinimg"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "bulbagarden.net",
+      "aliases": [
+        "bulbagarden"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "nba.com",
+      "aliases": [
+        "nba"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "methstreams.com",
+      "aliases": [
+        "methstreams"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "regexcrossword.com",
+      "aliases": [
+        "regexcrossword"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "barilla.com",
+      "aliases": [
+        "barilla"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "news12.com",
+      "aliases": [
+        "news12"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "pixiv.net",
+      "aliases": [
+        "pixiv"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "starrailstation.com",
+      "aliases": [
+        "starrailstation"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "arcshopus.com",
+      "aliases": [
+        "arcshopus"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "casetify.com",
+      "aliases": [
+        "casetify"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "eventhubs.com",
+      "aliases": [
+        "eventhubs"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "si.com",
+      "aliases": [
+        "si"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "npr.org",
+      "aliases": [
+        "npr"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "linsoul.com",
+      "aliases": [
+        "linsoul"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "aziocorp.com",
+      "aliases": [
+        "aziocorp"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "keebsforall.com",
+      "aliases": [
+        "keebsforall"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "vrbo.com",
+      "aliases": [
+        "vrbo"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "euronews.com",
+      "aliases": [
+        "euronews"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "asianjournalusa.com",
+      "aliases": [
+        "asianjournalusa"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "genius.com",
+      "aliases": [
+        "genius"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "aimbooster.com",
+      "aliases": [
+        "aimbooster"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "worldstarhiphop.com",
+      "aliases": [
+        "worldstarhiphop"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "masterduelmeta.com",
+      "aliases": [
+        "masterduelmeta"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "ygoprodeck.com",
+      "aliases": [
+        "ygoprodeck"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "kahoot.it",
+      "aliases": [
+        "kahoot"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "buffalonews.com",
+      "aliases": [
+        "buffalonews"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "ashleyfurniture.com",
+      "aliases": [
+        "ashleyfurniture"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "myfigurecollection.net",
+      "aliases": [
+        "myfigurecollection"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "pizz.uno",
+      "aliases": [
+        "pizz"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "dailymail.co.uk",
+      "aliases": [
+        "dailymail"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "polygon.com",
+      "aliases": [
+        "polygon"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "oracle.com",
+      "aliases": [
+        "oracle"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "etsystatic.com",
+      "aliases": [
+        "etsystatic"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "target.com",
+      "aliases": [
+        "target"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "donmai.us",
+      "aliases": [
+        "donmai"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "jtvnw.net",
+      "aliases": [
+        "jtvnw"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "gamestop.com",
+      "aliases": [
+        "gamestop"
+      ],
+      "points": 85,
+      "tier": "Deep Cut",
+      "uses": 2
+    },
+    {
+      "canonical": "dialedgg.io",
+      "aliases": [
+        "dialedgg"
+      ],
+      "points": 100,
+      "tier": "One in a Krillion",
+      "uses": 2
+    }
+  ]
+}
